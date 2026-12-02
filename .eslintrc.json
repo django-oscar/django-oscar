@@ -17,5 +17,19 @@
             "error",
             "always"
         ]
-    }
+    },
+    "overrides": [
+        {
+            "files": [
+                "src/oscar/static_src/oscar/js/oscar/variant_axes.js"
+            ],
+            "env": {
+                "es2022": true
+            },
+            "parserOptions": {
+                "ecmaVersion": 2022,
+                "sourceType": "module"
+            }
+        }
+    ]
 }

@@ -1,6 +1,7 @@
 from django import forms
 from django.core import exceptions
-from django.forms.models import inlineformset_factory
+from django.db.models import Max
+from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from django.utils.translation import gettext_lazy as _
 
 from oscar.core.loading import get_classes, get_model
@@ -168,6 +169,35 @@ ProductAttributesFormSet = inlineformset_factory(
 )
 
 
+class BaseAttributeOptionFormSet(BaseInlineFormSet):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._last_display_order = None
+
+    def save_new(self, form, commit=True):
+        """
+        An option that was given no display order is put after the options of
+        its group, in the order the new options are listed in.
+        """
+        option = super().save_new(form, commit=False)
+        if option.display_order is None:
+            option.display_order = self.get_next_display_order()
+        if commit:
+            option.save()
+        return option
+
+    def get_next_display_order(self):
+        if self._last_display_order is None:
+            highest = self.instance.options.aggregate(highest=Max("display_order"))
+            self._last_display_order = highest["highest"] or 0
+        self._last_display_order += 1
+        return self._last_display_order
+
+
 AttributeOptionFormSet = inlineformset_factory(
-    AttributeOptionGroup, AttributeOption, form=AttributeOptionForm, extra=3
+    AttributeOptionGroup,
+    AttributeOption,
+    form=AttributeOptionForm,
+    formset=BaseAttributeOptionFormSet,
+    extra=3,
 )

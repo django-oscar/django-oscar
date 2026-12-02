@@ -1,0 +1,715 @@
+[
+  {
+    "model": "catalogue.productvariantaxis",
+    "pk": 1,
+    "fields": {
+      "product": 1,
+      "attribute": 1,
+      "position": 0
+    }
+  },
+  {
+    "model": "catalogue.productvariantaxis",
+    "pk": 2,
+    "fields": {
+      "product": 5,
+      "attribute": 1,
+      "position": 0
+    }
+  },
+  {
+    "model": "catalogue.productvariantaxis",
+    "pk": 3,
+    "fields": {
+      "product": 8,
+      "attribute": 1,
+      "position": 0
+    }
+  },
+  {
+    "model": "catalogue.productclass",
+    "pk": 1000,
+    "fields": {
+      "name": "Hoodie",
+      "slug": "hoodie",
+      "requires_shipping": true,
+      "track_stock": true,
+      "options": []
+    }
+  },
+  {
+    "model": "catalogue.attributeoptiongroup",
+    "pk": 1000,
+    "fields": {
+      "name": "Colours"
+    }
+  },
+  {
+    "model": "catalogue.attributeoption",
+    "pk": 1001,
+    "fields": {
+      "group": 1000,
+      "option": "Red"
+    }
+  },
+  {
+    "model": "catalogue.attributeoption",
+    "pk": 1002,
+    "fields": {
+      "group": 1000,
+      "option": "Blue"
+    }
+  },
+  {
+    "model": "catalogue.attributeoption",
+    "pk": 1003,
+    "fields": {
+      "group": 1000,
+      "option": "Black"
+    }
+  },
+  {
+    "model": "catalogue.productattribute",
+    "pk": 1000,
+    "fields": {
+      "name": "Colour",
+      "code": "colour",
+      "product_class": 1000,
+      "type": "option",
+      "option_group": 1000,
+      "required": true
+    }
+  },
+  {
+    "model": "catalogue.productattribute",
+    "pk": 1001,
+    "fields": {
+      "name": "Size",
+      "code": "size",
+      "product_class": 1000,
+      "type": "option",
+      "option_group": 1,
+      "required": true
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1000,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": null,
+      "title": "Oscar hoodie",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": 1000,
+      "structure": "parent"
+    }
+  },
+  {
+    "model": "catalogue.productcategory",
+    "pk": 1000,
+    "fields": {
+      "product": 1000,
+      "category": 1
+    }
+  },
+  {
+    "model": "catalogue.productvariantaxis",
+    "pk": 4,
+    "fields": {
+      "product": 1000,
+      "attribute": 1000,
+      "position": 0
+    }
+  },
+  {
+    "model": "catalogue.productvariantaxis",
+    "pk": 5,
+    "fields": {
+      "product": 1000,
+      "attribute": 1001,
+      "position": 1
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1001,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1001,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1001,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1001,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1002,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1001,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1001,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1001,
+      "partner_sku": "hoodie-red-s",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1002,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1003,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1002,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1001,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1004,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1002,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 2,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1002,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1002,
+      "partner_sku": "hoodie-red-m",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1003,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1005,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1003,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1001,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1006,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1003,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 3,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1003,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1003,
+      "partner_sku": "hoodie-red-l",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 0,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1004,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1007,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1004,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1002,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1008,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1004,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1004,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1004,
+      "partner_sku": "hoodie-blue-s",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1005,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1009,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1005,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1002,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1010,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1005,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 2,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1005,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1005,
+      "partner_sku": "hoodie-blue-m",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 0,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1006,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1011,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1006,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1002,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1012,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1006,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 3,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1006,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1006,
+      "partner_sku": "hoodie-blue-l",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1007,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1013,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1007,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1003,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1014,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1007,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1007,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1007,
+      "partner_sku": "hoodie-black-s",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  },
+  {
+    "model": "catalogue.product",
+    "pk": 1008,
+    "fields": {
+      "rating": null,
+      "description": "",
+      "parent": 1000,
+      "title": "",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "upc": "",
+      "is_discountable": true,
+      "date_created": "2026-01-01T10:00:00Z",
+      "product_options": [],
+      "slug": "oscar-hoodie",
+      "product_class": null,
+      "structure": "child"
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1015,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1008,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1000,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 1003,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "catalogue.productattributevalue",
+    "pk": 1016,
+    "fields": {
+      "value_date": null,
+      "value_integer": null,
+      "product": 1008,
+      "value_float": null,
+      "entity_content_type": null,
+      "value_text": null,
+      "attribute": 1001,
+      "value_richtext": null,
+      "entity_object_id": null,
+      "value_image": "",
+      "value_option": 2,
+      "value_boolean": null,
+      "value_file": ""
+    }
+  },
+  {
+    "model": "partner.stockrecord",
+    "pk": 1008,
+    "fields": {
+      "price_currency": "GBP",
+      "product": 1008,
+      "partner_sku": "hoodie-black-m",
+      "date_updated": "2026-01-01T10:00:00Z",
+      "num_in_stock": 25,
+      "num_allocated": null,
+      "low_stock_threshold": null,
+      "date_created": "2026-01-01T10:00:00Z",
+      "partner": 2,
+      "price": "39"
+    }
+  }
+]

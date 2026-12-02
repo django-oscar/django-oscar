@@ -1,0 +1,10 @@
+{% extends "oscar/catalogue/detail.html" %}
+
+{% comment %}
+    Oscar's own product page lists links to the children of a parent product.
+    The sandbox shows the add to basket form of the parent instead, to try
+    the child select and the variant axes.
+{% endcomment %}
+{% block variants %}
+    {% include "oscar/catalogue/partials/add_to_basket_form.html" %}
+{% endblock %}
