@@ -30,11 +30,6 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext, pgettext_lazy
 from treebeard.mp_tree import MP_Node
 
-from oscar.apps.catalogue.variant_axes import (
-    VariantAxes,
-    VariantAxisValue,
-    natural_sort_key,
-)
 from oscar.core.decorators import deprecated
 from oscar.core.loading import get_class, get_classes, get_model
 from oscar.core.utils import slugify
@@ -45,6 +40,9 @@ from oscar.utils.models import get_image_upload_path
 
 CategoryQuerySet, CategoryManager, ProductQuerySet = get_classes(
     "catalogue.managers", ["CategoryQuerySet", "CategoryManager", "ProductQuerySet"]
+)
+VariantAxes, VariantAxisValue, natural_sort_key = get_classes(
+    "catalogue.variant_axes", ["VariantAxes", "VariantAxisValue", "natural_sort_key"]
 )
 ProductAttributesContainer = get_class(
     "catalogue.product_attributes", "ProductAttributesContainer"
@@ -861,9 +859,11 @@ class AbstractProduct(models.Model):
             children = self.get_public_children()
         children = sorted(children, key=lambda child: child.pk)
         values = {}
-        attribute_values = self.attribute_values.model.objects.filter(
-            product__in=children, attribute__in=attributes
-        ).select_related("attribute", "value_option")
+        attribute_values = (
+            get_model("catalogue", "ProductAttributeValue")
+            .objects.filter(product__in=children, attribute__in=attributes)
+            .select_related("attribute", "value_option")
+        )
         if any(attribute.type == attribute.ENTITY for attribute in attributes):
             attribute_values = attribute_values.prefetch_related("value_entity")
         for attribute_value in attribute_values:

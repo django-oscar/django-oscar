@@ -56,14 +56,14 @@ class VariantAxes:
         return tuple(None if value is None else value.key for value in values)
 
     @cached_property
-    def errors(self):
+    def _problems(self):
         """
-        Reasons why the children cannot be told apart by their axis values, as
-        messages. Empty when every child has a value for every axis and no two
-        children share the same combination, and also when there are no
-        children at all: see ``is_valid``.
+        What keeps the children from being told apart, in the order of the
+        children: ``("missing", child, axis names)`` for a child that has no
+        value for an axis, and ``("duplicate", child, other)`` for a child that
+        has the same values as ``other``, a child before it.
         """
-        errors = []
+        problems = []
         seen = {}
         for child, values in self.rows:
             missing = [
@@ -72,19 +72,35 @@ class VariantAxes:
                 if value is None
             ]
             if missing:
-                errors.append(
-                    _("%(child)s has no value for: %(axes)s")
-                    % {"child": child.get_title(), "axes": ", ".join(missing)}
-                )
+                problems.append(("missing", child, missing))
                 continue
             keys = self.keys(values)
             if keys in seen:
-                errors.append(
-                    _("%(child)s and %(other)s have the same combination of values")
-                    % {"child": child.get_title(), "other": seen[keys].get_title()}
-                )
+                problems.append(("duplicate", child, seen[keys]))
             else:
                 seen[keys] = child
+        return problems
+
+    @cached_property
+    def errors(self):
+        """
+        Reasons why the children cannot be told apart by their axis values, as
+        messages. Empty when every child has a value for every axis and no two
+        children share the same combination, and also when there are no
+        children at all: see ``is_valid``.
+        """
+        errors = []
+        for kind, child, detail in self._problems:
+            if kind == "missing":
+                errors.append(
+                    _("%(child)s has no value for: %(axes)s")
+                    % {"child": child.get_title(), "axes": ", ".join(detail)}
+                )
+            else:
+                errors.append(
+                    _("%(child)s and %(other)s have the same combination of values")
+                    % {"child": child.get_title(), "other": detail.get_title()}
+                )
         return errors
 
     @cached_property
@@ -94,16 +110,10 @@ class VariantAxes:
         share their combination of values with another child.
         """
         ids = set()
-        seen = {}
-        for child, values in self.rows:
-            if any(value is None for value in values):
-                ids.add(child.pk)
-                continue
-            keys = self.keys(values)
-            if keys in seen:
-                ids.update((child.pk, seen[keys].pk))
-            else:
-                seen[keys] = child
+        for kind, child, detail in self._problems:
+            ids.add(child.pk)
+            if kind == "duplicate":
+                ids.add(detail.pk)
         return ids
 
     @property
@@ -146,11 +156,3 @@ class VariantAxes:
         one key per axis, or ``None``.
         """
         return self._children_by_keys.get(tuple(selection))
-
-    def children_with_value(self, index, key):
-        """The children that have the value with this key for an axis."""
-        return [
-            child
-            for child, values in self.rows
-            if values[index] is not None and values[index].key == key
-        ]

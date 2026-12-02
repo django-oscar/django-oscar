@@ -3,11 +3,10 @@ from decimal import Decimal
 from django import forms
 from django.core import exceptions
 from django.db import transaction
-from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from treebeard.forms import movenodeform_factory
 
-from oscar.core.loading import get_class, get_classes, get_model
+from oscar.core.loading import get_classes, get_model
 from oscar.core.utils import slugify
 from oscar.forms.widgets import DateTimePickerInput, ImageInput
 
@@ -24,32 +23,13 @@ ProductRecommendation = get_model("catalogue", "ProductRecommendation")
 AttributeOptionGroup = get_model("catalogue", "AttributeOptionGroup")
 AttributeOption = get_model("catalogue", "AttributeOption")
 Option = get_model("catalogue", "Option")
-ProductSelect = get_class("dashboard.catalogue.widgets", "ProductSelect")
+ProductSelect, VariantAxesWidget = get_classes(
+    "dashboard.catalogue.widgets", ["ProductSelect", "VariantAxesWidget"]
+)
 RelatedFieldWidgetWrapper, RelatedMultipleFieldWidgetWrapper = get_classes(
     "dashboard.widgets",
     ("RelatedFieldWidgetWrapper", "RelatedMultipleFieldWidgetWrapper"),
 )
-
-
-class VariantAxesWidget(forms.SelectMultiple):
-    """
-    A multiple select that also posts a marker. A browser posts nothing for a
-    select without a selection, which is the same as a form that has no select:
-    the marker tells them apart.
-    """
-
-    def marker_name(self, name):
-        return "%s-submitted" % name
-
-    def render(self, name, value, attrs=None, renderer=None):
-        return format_html(
-            '{}<input type="hidden" name="{}" value="1">',
-            super().render(name, value, attrs, renderer),
-            self.marker_name(name),
-        )
-
-    def value_omitted_from_data(self, data, files, name):
-        return name not in data and self.marker_name(name) not in data
 
 
 BaseCategoryForm = movenodeform_factory(
