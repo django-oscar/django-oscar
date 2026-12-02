@@ -86,8 +86,7 @@ class AlertsDispatcher:
         # 'hurry_mode' is false if 'num_in_stock' is None
         hurry_mode = num_in_stock is not None and alerts.count() > num_in_stock
 
-        messages_to_send = []
-        user_messages_to_send = []
+        num_messages = 0
         num_notifications = 0
         selector = Selector()
         for alert in alerts:
@@ -98,32 +97,37 @@ class AlertsDispatcher:
                 continue
 
             extra_context = self.get_extra_context_for_alert(alert, hurry_mode)
-            if alert.user:
-                # Send a site notification
-                num_notifications += 1
-                self.notify_user_about_product_alert(alert.user, extra_context)
-
             messages = self.dispatcher.get_messages(
                 self.PRODUCT_ALERT_EVENT_CODE, extra_context
             )
 
             if messages and messages["body"]:
-                if alert.user:
-                    user_messages_to_send.append((alert.user, messages))
-                else:
-                    messages_to_send.append((alert.get_email_address(), messages))
-            alert.close()
+                # Only close the alert once its message has been sent, so a
+                # failed delivery is retried on the next run.
+                try:
+                    if alert.user:
+                        self.dispatcher.dispatch_user_messages(alert.user, messages)
+                    else:
+                        self.dispatcher.dispatch_direct_messages(
+                            alert.get_email_address(), messages
+                        )
+                except Exception:
+                    self.dispatcher.logger.exception(
+                        "Could not send product alert %s, keeping it active", alert.pk
+                    )
+                    continue
+                num_messages += 1
 
-        if messages_to_send or user_messages_to_send:
-            for message in messages_to_send:
-                self.dispatcher.dispatch_direct_messages(*message)
-            for message in user_messages_to_send:
-                self.dispatcher.dispatch_user_messages(*message)
+            if alert.user:
+                # Send a site notification
+                num_notifications += 1
+                self.notify_user_about_product_alert(alert.user, extra_context)
+            alert.close()
 
         self.dispatcher.logger.info(
             "Sent %d notifications and %d messages",
             num_notifications,
-            len(messages_to_send) + len(user_messages_to_send),
+            num_messages,
         )
 
     def send_product_alert_confirmation_email_for_user(self, alert, extra_context=None):

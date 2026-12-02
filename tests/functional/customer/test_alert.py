@@ -270,3 +270,55 @@ class TestAlertMessageSending(TestCase):
         ProductAlert.objects.create(user=self.user, product=self.product)
         self.dispatcher.send_product_alert_email_for_user(self.product)
         assert self.user.emails.count() == 1
+
+
+class TestAlertDispatchFailure(TestCase):
+    def setUp(self):
+        self.product = create_product()
+        create_stockrecord(self.product, num_in_stock=5)
+        self.failing_user = UserFactory()
+        self.other_user = UserFactory()
+        self.failing_alert = ProductAlert.objects.create(
+            user=self.failing_user, product=self.product
+        )
+        self.other_alert = ProductAlert.objects.create(
+            user=self.other_user, product=self.product
+        )
+        self.dispatcher = AlertsDispatcher()
+
+    def dispatch_failing_for(self, user):
+        original = self.dispatcher.dispatcher.dispatch_user_messages
+
+        def dispatch(recipient, messages, *args, **kwargs):
+            if recipient == user:
+                raise ConnectionError("SMTP server unavailable")
+            return original(recipient, messages, *args, **kwargs)
+
+        return mock.patch.object(
+            self.dispatcher.dispatcher, "dispatch_user_messages", side_effect=dispatch
+        )
+
+    def test_alert_stays_active_when_dispatch_fails(self):
+        with self.dispatch_failing_for(self.failing_user):
+            self.dispatcher.send_product_alert_email_for_user(self.product)
+
+        self.failing_alert.refresh_from_db()
+        self.other_alert.refresh_from_db()
+        assert self.failing_alert.status == ProductAlert.ACTIVE
+        assert self.other_alert.status == ProductAlert.CLOSED
+        assert [m.to for m in mail.outbox] == [[self.other_user.email]]
+
+    def test_failed_alert_is_sent_on_next_run(self):
+        with self.dispatch_failing_for(self.failing_user):
+            self.dispatcher.send_product_alert_email_for_user(self.product)
+
+        self.dispatcher.send_product_alert_email_for_user(self.product)
+
+        self.failing_alert.refresh_from_db()
+        assert self.failing_alert.status == ProductAlert.CLOSED
+        assert sorted(m.to[0] for m in mail.outbox) == sorted(
+            [self.failing_user.email, self.other_user.email]
+        )
+        # One site notification per user, not a second one after the retry.
+        assert self.failing_user.notifications.count() == 1
+        assert self.other_user.notifications.count() == 1
