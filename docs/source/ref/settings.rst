@@ -367,6 +367,19 @@ Default: ``10000``
 The maximum number of products that can be added to a basket at once. Set to
 ``None`` to disable the basket threshold limitation.
 
+.. _OSCAR_VARIANT_AXES_MAX_CHILDREN:
+
+``OSCAR_VARIANT_AXES_MAX_CHILDREN``
+-----------------------------------
+
+Default: ``200``
+
+The largest number of public children a parent product can have for its add to
+basket form to show a selection for each :doc:`variant axis
+</howto/how_to_use_variant_axes>`. The data of all these children is sent to the
+browser, so a parent with more gets the single select of children instead. Set
+to ``None`` for no limit.
+
 
 ``OSCAR_BASKET_COOKIE_OPEN``
 ----------------------------

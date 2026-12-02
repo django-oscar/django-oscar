@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from django import forms
 from django.core import exceptions
+from django.db import transaction
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from treebeard.forms import movenodeform_factory
 
@@ -12,6 +14,7 @@ from oscar.forms.widgets import DateTimePickerInput, ImageInput
 Product = get_model("catalogue", "Product")
 ProductClass = get_model("catalogue", "ProductClass")
 ProductAttribute = get_model("catalogue", "ProductAttribute")
+ProductVariantAxis = get_model("catalogue", "ProductVariantAxis")
 Category = get_model("catalogue", "Category")
 StockRecord = get_model("partner", "StockRecord")
 Partner = get_model("partner", "Partner")
@@ -26,6 +29,27 @@ RelatedFieldWidgetWrapper, RelatedMultipleFieldWidgetWrapper = get_classes(
     "dashboard.widgets",
     ("RelatedFieldWidgetWrapper", "RelatedMultipleFieldWidgetWrapper"),
 )
+
+
+class VariantAxesWidget(forms.SelectMultiple):
+    """
+    A multiple select that also posts a marker. A browser posts nothing for a
+    select without a selection, which is the same as a form that has no select:
+    the marker tells them apart.
+    """
+
+    def marker_name(self, name):
+        return "%s-submitted" % name
+
+    def render(self, name, value, attrs=None, renderer=None):
+        return format_html(
+            '{}<input type="hidden" name="{}" value="1">',
+            super().render(name, value, attrs, renderer),
+            self.marker_name(name),
+        )
+
+    def value_omitted_from_data(self, data, files, name):
+        return name not in data and self.marker_name(name) not in data
 
 
 BaseCategoryForm = movenodeform_factory(
@@ -261,6 +285,16 @@ class ProductForm(SEOFormMixin, forms.ModelForm):
             # Only set product class for non-child products
             self.instance.product_class = product_class
         self.add_attribute_fields(product_class, self.instance.is_parent)
+        if not parent and self.instance.pk and self.instance.is_parent:
+            self.add_variant_axes_field(product_class)
+        self.variant_axis_attributes = []
+        self.variant_parent = parent or (
+            self.instance.parent
+            if self.instance.pk and self.instance.is_child
+            else None
+        )
+        if self.variant_parent is not None:
+            self.mark_variant_axis_fields(self.variant_parent)
 
         if "slug" in self.fields:
             self.fields["slug"].required = False
@@ -310,6 +344,182 @@ class ProductForm(SEOFormMixin, forms.ModelForm):
                 # Attributes are not required for a parent product
                 if is_parent:
                     self.fields["attr_%s" % attribute.code].required = False
+
+    def primary_form_fields(self):
+        # The variant axes are shown with the variants
+        return [
+            field
+            for field in super().primary_form_fields()
+            if field.name != "variant_axes"
+        ]
+
+    def add_variant_axes_field(self, product_class):
+        """
+        For a parent product, adds the field to choose the variant axes: the
+        attributes that tell its children apart.
+        """
+        # An attribute that has no field in this form cannot be given a value to
+        # tell the variants apart with. That is the case for entities, until a
+        # field for them is set in ``FIELD_FACTORIES``.
+        attributes = [
+            attribute
+            for attribute in product_class.attributes.filter(
+                type__in=ProductAttribute.VARIANT_AXIS_TYPES
+            )
+            if "attr_%s" % attribute.code in self.fields
+        ]
+        if not attributes:
+            return
+        self.fields["variant_axes"] = forms.ModelMultipleChoiceField(
+            queryset=product_class.attributes.filter(
+                pk__in=[attribute.pk for attribute in attributes]
+            ),
+            required=False,
+            widget=VariantAxesWidget,
+            label=_("Variant axes"),
+            help_text=_(
+                "The attributes that tell the variants apart, for example colour "
+                "or size. Every variant needs its own value for each of them, "
+                "which you set on the variant, and no two variants can have the "
+                "same values. The product page shows one selection per axis, in "
+                "the order they were added. Option attributes are the best "
+                "choice: their values are always spelled the same and keep the "
+                "order of their option group."
+            ),
+        )
+        self.initial["variant_axes"] = [
+            axis.pk for axis in self.instance.get_variant_axis_attributes()
+        ]
+
+    def mark_variant_axis_fields(self, parent):
+        """
+        For a child of a parent with variant axes: require a value for every
+        axis, and tell the user these values are what sets the variant apart.
+
+        A box that is not ticked is a value of a boolean axis, so it is never
+        required. A variant that has no value for an axis yet, for example
+        because the axis was added later, can still be saved for other changes:
+        the variants tab shows what is missing.
+        """
+        self.variant_axis_attributes = parent.get_variant_axis_attributes()
+        has_value = set()
+        if self.instance.pk:
+            has_value = set(
+                self.instance.attribute_values.values_list("attribute_id", flat=True)
+            )
+        for axis in self.variant_axis_attributes:
+            field = self.fields.get("attr_%s" % axis.code)
+            if field is None:
+                continue
+            is_new = not self.instance.pk
+            field.required = axis.type != ProductAttribute.BOOLEAN and (
+                is_new or axis.pk in has_value
+            )
+            hint = _("Tells this variant apart from the other variants of %(title)s.")
+            hint = hint % {"title": parent.get_title()}
+            if not is_new and axis.pk not in has_value:
+                hint = "%s %s" % (
+                    hint,
+                    _("It has no value yet, so it cannot be told apart from them."),
+                )
+            field.help_text = (
+                "%s %s" % (field.help_text, hint) if field.help_text else hint
+            )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        self.clean_variant_combination()
+        return cleaned_data
+
+    def clean_variant_combination(self):
+        """
+        The values of a child for the variant axes of its parent must not be
+        the values of another child of that parent.
+        """
+        parent = self.variant_parent
+        if parent is None or not self.variant_axis_attributes:
+            return
+        keys = []
+        for axis in self.variant_axis_attributes:
+            key = axis.get_variant_axis_key(
+                self.cleaned_data.get("attr_%s" % axis.code)
+            )
+            if key is None:
+                # The field is required, so it reports the problem itself
+                return
+            keys.append(key)
+
+        variant_axes = parent.get_variant_axes(
+            children=parent.children.exclude(pk=self.instance.pk)
+        )
+        sibling = variant_axes.child_for(keys) if variant_axes is not None else None
+        if sibling is None:
+            return
+        values = next(values for child, values in variant_axes.rows if child == sibling)
+        message = _(
+            "Another variant of %(title)s already has these values: %(values)s."
+        )
+        if not sibling.is_public:
+            message = _(
+                "Another variant of %(title)s, which is not public, already has "
+                "these values: %(values)s."
+            )
+        raise forms.ValidationError(
+            message,
+            params={
+                "title": parent.get_title(),
+                "values": ", ".join(
+                    "%s: %s" % (axis.name, value.label)
+                    for axis, value in zip(self.variant_axis_attributes, values)
+                ),
+            },
+            code="duplicate_variant_combination",
+        )
+
+    def save(self, commit=True):
+        product = super().save(commit=commit)
+        if commit and self.variant_axes_submitted():
+            self.save_variant_axes(product)
+        return product
+
+    def variant_axes_submitted(self):
+        """
+        Whether the variant axes were part of the submitted form. A form without
+        them, for example from a template that does not show them, leaves the
+        axes of the product as they are.
+        """
+        if "variant_axes" not in self.fields:
+            return False
+        name = self.add_prefix("variant_axes")
+        return not self.fields["variant_axes"].widget.value_omitted_from_data(
+            self.data, self.files, name
+        )
+
+    def save_variant_axes(self, product):
+        """
+        Make the variant axes of the product the selected attributes. Axes
+        that stay keep their position, newly selected ones come last.
+        """
+        with transaction.atomic():
+            selected = list(self.cleaned_data["variant_axes"])
+            selected_ids = {attribute.pk for attribute in selected}
+
+            kept_ids = []
+            for link in product.variant_axis_links.order_by("position", "id"):
+                if link.attribute_id in selected_ids:
+                    kept_ids.append(link.attribute_id)
+                else:
+                    link.delete()
+
+            ordered_ids = kept_ids + [
+                attribute.pk for attribute in selected if attribute.pk not in kept_ids
+            ]
+            for position, attribute_id in enumerate(ordered_ids):
+                ProductVariantAxis.objects.update_or_create(
+                    product=product,
+                    attribute_id=attribute_id,
+                    defaults={"position": position},
+                )
 
     def get_attribute_field(self, attribute):
         """
@@ -446,7 +656,21 @@ class AttributeOptionGroupForm(forms.ModelForm):
 class AttributeOptionForm(forms.ModelForm):
     class Meta:
         model = AttributeOption
-        fields = ["option"]
+        fields = ["option", "display_order"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Left empty, a new option is put last, see AttributeOptionFormSet
+        self.fields["display_order"].required = False
+        self.fields["display_order"].widget.attrs["min"] = 0
+        if not self.instance.pk:
+            self.initial["display_order"] = None
+
+    def clean_display_order(self):
+        display_order = self.cleaned_data["display_order"]
+        if display_order is None and self.instance.pk:
+            return self.instance.display_order
+        return display_order
 
 
 class OptionForm(forms.ModelForm):

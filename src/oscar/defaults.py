@@ -14,6 +14,12 @@ OSCAR_BASKET_COOKIE_OPEN = "oscar_open_basket"
 OSCAR_BASKET_COOKIE_SECURE = False
 OSCAR_MAX_BASKET_QUANTITY_THRESHOLD = 10000
 
+# The most children a parent product can have for its add to basket form to show
+# one select per variant axis. The data of all of them is sent to the browser.
+# Beyond this number, the form has a single select of children. None means no
+# limit.
+OSCAR_VARIANT_AXES_MAX_CHILDREN = 200
+
 # Recently-viewed products
 OSCAR_RECENTLY_VIEWED_COOKIE_LIFETIME = 7 * 24 * 60 * 60
 OSCAR_RECENTLY_VIEWED_COOKIE_NAME = "oscar_history"

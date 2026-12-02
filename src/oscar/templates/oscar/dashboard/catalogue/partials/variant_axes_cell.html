@@ -1,0 +1,6 @@
+{% load i18n %}
+{% comment %}
+    The values a child has for the variant axes of its parent, for a cell of
+    the table of variants. Needs a child that has `variant_values`, a VariantValue per axis (or None).
+{% endcomment %}
+{% for value in child.variant_values %}{% if not forloop.first %} / {% endif %}{% if value %}{{ value.label }}{% else %}<span class="text-danger" title="{% trans 'No value' %}"><span aria-hidden="true">&mdash;</span><span class="sr-only">{% trans 'No value' %}</span></span>{% endif %}{% endfor %}

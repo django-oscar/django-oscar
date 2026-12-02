@@ -1,7 +1,9 @@
+import json
 import re
 
 from django import forms
 from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.core.serializers.json import DjangoJSONEncoder
 from django.forms.models import ModelChoiceIterator
 from django.forms.widgets import FileInput
 from django.utils import formats
@@ -230,6 +232,29 @@ class AdvancedSelect(forms.Select):
         if force_str(value) in self.disabled_values:
             option["attrs"]["disabled"] = True
         return option
+
+
+class VariantChildInput(forms.HiddenInput):
+    """
+    The hidden ``child_id`` input of an add to basket form that has variant
+    axis fields. It carries the data of ``AddToBasketForm.variant_axes_data`` in a
+    ``data-variant-axes`` attribute and loads the JavaScript module that connects
+    the axis fields to it, so no template needs to change. The browser runs a
+    module script only once, however many forms there are on the page.
+    """
+
+    template_name = "oscar/forms/widgets/variant_child_input.html"
+
+    def __init__(self, variant_axes_data, attrs=None):
+        super().__init__(attrs)
+        self.variant_axes_data = variant_axes_data
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["widget"]["attrs"]["data-variant-axes"] = json.dumps(
+            self.variant_axes_data, separators=(",", ":"), cls=DjangoJSONEncoder
+        )
+        return context
 
 
 class RemoteSelect(forms.Select):

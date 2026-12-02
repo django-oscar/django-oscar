@@ -114,6 +114,10 @@ All attribute types apart from ``entity`` can be edited in the product
 dashboard. The latter is too dependent on your use case and you will need to
 decide yourself how you want to set and display it.
 
+Attributes are not the same as options, which the customer fills in when adding
+a product to the basket. :doc:`attributes_options_and_option_groups` explains
+the difference, and what attribute option groups are for.
+
 Variants (Parent and child products)
 ------------------------------------
 
@@ -123,6 +127,10 @@ child products. By default, only parent products (or products without children)
 get their own URL.
 Child products inherit their product class from the parent, and only child
 products can have stock records (read: pricing information) on them.
+
+A parent product can declare the attributes that tell its children apart, its
+*variant axes*, such as colour and size. Its product page then shows one
+selection for each of them. See :doc:`/howto/how_to_use_variant_axes`.
 
 Product attributes vs. variants
 -------------------------------

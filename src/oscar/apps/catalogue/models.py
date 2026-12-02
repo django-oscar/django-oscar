@@ -50,6 +50,14 @@ if not is_model_registered("catalogue", "ProductRecommendation"):
     __all__.append("ProductRecommendation")
 
 
+if not is_model_registered("catalogue", "ProductVariantAxis"):
+
+    class ProductVariantAxis(AbstractProductVariantAxis):
+        pass
+
+    __all__.append("ProductVariantAxis")
+
+
 if not is_model_registered("catalogue", "ProductAttribute"):
 
     class ProductAttribute(AbstractProductAttribute):

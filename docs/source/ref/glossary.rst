@@ -82,3 +82,5 @@ This is a work-in-progress list of commonly used terms when discussing Oscar.
         used to specify a specific purchase choice by the customer, whereas
         Attributes exist to store and display the features of a product in
         a structured way.
+
+        See :doc:`/topics/attributes_options_and_option_groups`.
