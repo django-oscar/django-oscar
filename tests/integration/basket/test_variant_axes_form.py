@@ -91,7 +91,7 @@ class TestAddToBasketFormWithVariantAxes(TestCase):
         self.assertEqual(form.product, self.children[1])
 
     def test_child_of_another_parent_is_invalid(self):
-        other, _attributes, other_children = create_parent_with_children(
+        _other, _attributes, other_children = create_parent_with_children(
             ["size"], [{"size": "S"}]
         )
         form = self.get_form({"quantity": 1, "child_id": other_children[0].id})
@@ -593,6 +593,8 @@ class TestEntityAxisOnTheForm(TestCase):
 
     def test_a_form_can_choose_the_widget_of_an_axis(self):
         class RadioForm(forms.AddToBasketForm):
+            disabled_values_seen = None
+
             def get_variant_axis_widget(self, axis, disabled_values):
                 self.disabled_values_seen = disabled_values
                 return RadioSelect()
@@ -607,6 +609,8 @@ class TestEntityAxisOnTheForm(TestCase):
         self.children[0].stockrecords.update(num_in_stock=0)
 
         class SeeingForm(forms.AddToBasketForm):
+            disabled_values_seen = None
+
             def get_variant_axis_widget(self, axis, disabled_values):
                 self.disabled_values_seen = disabled_values
                 return super().get_variant_axis_widget(axis, disabled_values)

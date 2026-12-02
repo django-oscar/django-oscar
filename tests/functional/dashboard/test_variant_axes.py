@@ -2,7 +2,6 @@ import datetime
 import zoneinfo
 
 from django import forms
-from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -30,11 +29,11 @@ class VariantAxesDashboardTest(WebTestCase):
         "catalogue", "view_product", "change_product", "add_product"
     )
 
-    def get(self, url):
+    def get_page(self, url):
         return self.app.get(url, user=self.user)
 
     def product_page(self, product):
-        return self.get(
+        return self.get_page(
             reverse("dashboard:catalogue-product", kwargs={"pk": product.pk})
         )
 
@@ -134,7 +133,7 @@ class TestVariantAxesField(VariantAxesDashboardTest):
         standalone.product_class.attributes.create(name="Size", code="size")
         self.assertIsNone(self.axes_field(self.product_page(standalone)))
 
-        child_page = self.get(
+        child_page = self.get_page(
             reverse("dashboard:catalogue-product", kwargs={"pk": self.children[0].pk})
         )
         self.assertIsNone(self.axes_field(child_page))
@@ -303,7 +302,9 @@ class TestVariantAxesOnTheChildForm(VariantAxesDashboardTest):
         )
 
     def child_form(self, child):
-        page = self.get(reverse("dashboard:catalogue-product", kwargs={"pk": child.pk}))
+        page = self.get_page(
+            reverse("dashboard:catalogue-product", kwargs={"pk": child.pk})
+        )
         return page.forms["create_update_product_form"]
 
     def new_child_form(self, parent=None):
@@ -311,10 +312,10 @@ class TestVariantAxesOnTheChildForm(VariantAxesDashboardTest):
             "dashboard:catalogue-product-create-child",
             kwargs={"parent_pk": (parent or self.parent).pk},
         )
-        return self.get(url).forms["create_update_product_form"]
+        return self.get_page(url).forms["create_update_product_form"]
 
     def test_the_axis_fields_say_what_they_are_for(self):
-        page = self.get(
+        page = self.get_page(
             reverse("dashboard:catalogue-product", kwargs={"pk": self.children[0].pk})
         )
 
@@ -395,10 +396,10 @@ class TestVariantAxesOnTheChildForm(VariantAxesDashboardTest):
         self.assertContains(response, "which is not public, already has these values")
 
     def test_option_attributes_are_compared_by_option(self):
-        parent, _attributes, options, children = create_option_parent(
+        _parent, _attributes, options, children = create_option_parent(
             {"size": ["Small", "Large"]}, [{"size": "Small"}, {"size": "Large"}]
         )
-        page = self.get(
+        page = self.get_page(
             reverse("dashboard:catalogue-product", kwargs={"pk": children[1].pk})
         )
         form = page.forms["create_update_product_form"]
@@ -470,7 +471,7 @@ class TestVariantAxesForm(VariantAxesDashboardTest):
         class AllFieldsProductForm(ProductForm):
             class Meta(ProductForm.Meta):
                 fields = None
-                exclude = [
+                exclude = [  # pylint: disable=modelform-uses-exclude
                     "categories",
                     "attributes",
                     "recommended_products",
@@ -509,7 +510,9 @@ class TestVariantAxesForm(VariantAxesDashboardTest):
 
 class TestVariantAxesOfOtherTypesInTheDashboard(VariantAxesDashboardTest):
     def child_form(self, child):
-        page = self.get(reverse("dashboard:catalogue-product", kwargs={"pk": child.pk}))
+        page = self.get_page(
+            reverse("dashboard:catalogue-product", kwargs={"pk": child.pk})
+        )
         return page.forms["create_update_product_form"]
 
     def test_a_boolean_axis_can_be_saved_as_no(self):
@@ -587,7 +590,7 @@ class TestVariantsThatHaveNoValueYet(VariantAxesDashboardTest):
         ).delete()
 
     def child_page(self):
-        return self.get(
+        return self.get_page(
             reverse("dashboard:catalogue-product", kwargs={"pk": self.children[1].pk})
         )
 
