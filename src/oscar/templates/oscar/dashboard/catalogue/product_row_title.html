@@ -1,2 +1,3 @@
+{% load querystring_tags %}
 {% load django_tables2 %}
-<a href="{% url 'dashboard:catalogue-product' pk=record.pk %}{% querystring %}">{{ value }}</a>
+<a href="{% url 'dashboard:catalogue-product' pk=record.pk %}{% querystring_replace %}">{{ value }}</a>
