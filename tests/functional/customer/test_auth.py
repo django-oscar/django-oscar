@@ -85,6 +85,7 @@ class TestAnAuthenticatedUser(WebTestCase):
 
         new_email = "a.new.email@user.com"
         form["email"] = new_email
+        form["password"] = self.password
         page = form.submit()
 
         self.assertEqual(len(mail.outbox), 1)

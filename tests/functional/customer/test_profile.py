@@ -63,6 +63,7 @@ class TestASignedInUser(WebTestCase):
         self.assertEqual(200, profile_form_page.status_code)
         form = profile_form_page.forms["profile_form"]
         form["email"] = "new@example.com"
+        form["password"] = self.password
         form["first_name"] = "Barry"
         form["last_name"] = "Chuckle"
         response = form.submit()
@@ -72,6 +73,19 @@ class TestASignedInUser(WebTestCase):
         self.assertEqual("new@example.com", user.email)
         self.assertEqual("Barry", user.first_name)
         self.assertEqual("Chuckle", user.last_name)
+
+    def test_cant_update_their_email_address_without_the_current_password(self):
+        for password in ["", "wrong"]:
+            profile_form_page = self.app.get(
+                reverse("customer:profile-update"), user=self.user
+            )
+            form = profile_form_page.forms["profile_form"]
+            form["email"] = "new@example.com"
+            form["password"] = password
+            response = form.submit()
+
+            self.assertEqual(200, response.status_code)
+            self.assertEqual(self.email, User.objects.get(id=self.user.id).email)
 
     def test_cant_update_their_email_address_if_it_already_exists(self):
         # create a user to "block" new@example.com
