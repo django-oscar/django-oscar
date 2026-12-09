@@ -259,13 +259,39 @@ class OrderSearchForm(forms.Form):
         return kwargs
 
 
-class UserForm(forms.ModelForm):
+class PasswordForEmailChangeMixin:
+    def require_password_for_email_change(self, user):
+        self.user = user
+        if user.has_usable_password():
+            self.fields["password"] = forms.CharField(
+                label=_("Current password"),
+                help_text=_("Required when changing your email address."),
+                widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+                required=False,
+                strip=False,
+            )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if "password" in self.fields and "email" in self.changed_data:
+            password = cleaned_data.get("password")
+            if not password:
+                self.add_error(
+                    "password", self.fields["password"].error_messages["required"]
+                )
+            elif not self.user.check_password(password):
+                self.add_error("password", _("The entered password is not valid!"))
+        return cleaned_data
+
+
+class UserForm(PasswordForEmailChangeMixin, forms.ModelForm):
     def __init__(self, user, *args, **kwargs):
         self.user = user
         kwargs["instance"] = user
         super().__init__(*args, **kwargs)
         if "email" in self.fields:
             self.fields["email"].required = True
+        self.require_password_for_email_change(user)
 
     def clean_email(self):
         """
@@ -292,7 +318,7 @@ class UserForm(forms.ModelForm):
 Profile = get_profile_class()
 if Profile:
 
-    class UserAndProfileForm(forms.ModelForm):
+    class UserAndProfileForm(PasswordForEmailChangeMixin, forms.ModelForm):
         def __init__(self, user, *args, **kwargs):
             try:
                 instance = Profile.objects.get(user=user)
@@ -331,6 +357,8 @@ if Profile:
             # Ensure order of fields is email, user fields then profile fields
             self.field_order = user_field_names + profile_field_names
             self.order_fields(self.field_order)
+
+            self.require_password_for_email_change(user)
 
         class Meta:
             model = Profile

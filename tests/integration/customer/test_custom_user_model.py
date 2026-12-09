@@ -21,7 +21,7 @@ class TestACustomUserModel(TestCase):
 
     def test_profile_form_doesnt_expose_extra_field(self):
         form = ProfileForm(self.user_klass())
-        expected_fields = set(["first_name", "last_name", "email"])
+        expected_fields = set(["first_name", "last_name", "email", "password"])
         self.assertTrue(expected_fields == set(form.fields))
 
     def test_migrate_alerts_to_user(self):
