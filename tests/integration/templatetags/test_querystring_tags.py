@@ -8,8 +8,7 @@ class TestQuerystringTags(TestCase):
         request = RequestFactory().get("/?page=2&search=books")
 
         tmpl = template.Template(
-            '{% load querystring_tags %}'
-            '{% querystring_replace "page"=3 %}'
+            '{% load querystring_tags %}{% querystring_replace "page"=3 %}'
         )
 
         output = tmpl.render(Context({"request": request}))
