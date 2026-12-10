@@ -289,6 +289,26 @@ class TestShippingOfferForOrder(TestCase):
         self.assertEqual(D("4.00"), order.shipping_incl_tax)
         self.assertEqual(D("38.00"), order.total_incl_tax)
 
+    def test_total_before_discounts_includes_shipping_before_discounts(self):
+        offer = self.apply_20percent_shipping_offer()
+
+        shipping = FixedPrice(D("5.00"), D("5.00"))
+        shipping = Repository().apply_shipping_offer(self.basket, shipping, offer)
+
+        place_order(
+            self.creator,
+            surcharges=self.surcharges,
+            basket=self.basket,
+            order_number="1234",
+            shipping_method=shipping,
+        )
+        order = Order.objects.get(number="1234")
+
+        self.assertEqual(D("4.00"), order.shipping_incl_tax)
+        self.assertEqual(D("5.00"), order.shipping_before_discounts_incl_tax)
+        # 12.00 for the basket plus 5.00 for shipping, before the 20% discount
+        self.assertEqual(D("17.00"), order.total_before_discounts_incl_tax)
+
     def test_zero_shipping_discount_is_not_created(self):
         offer = self.apply_20percent_shipping_offer()
 
