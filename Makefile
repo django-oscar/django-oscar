@@ -52,6 +52,7 @@ sandbox_load_data: ## Import fixtures and collect static
 	sandbox/manage.py loaddata sandbox/fixtures/child_products.json
 	sandbox/manage.py oscar_import_catalogue sandbox/fixtures/*.csv
 	sandbox/manage.py oscar_import_catalogue_images sandbox/fixtures/images.tar.gz
+	sandbox/manage.py loaddata sandbox/fixtures/variant_axes.json
 	sandbox/manage.py oscar_populate_countries --initial-only
 	sandbox/manage.py loaddata sandbox/fixtures/pages.json sandbox/fixtures/ranges.json sandbox/fixtures/offers.json
 	sandbox/manage.py loaddata sandbox/fixtures/orders.json

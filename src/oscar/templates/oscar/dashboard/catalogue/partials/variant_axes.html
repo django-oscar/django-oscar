@@ -1,0 +1,26 @@
+{% comment %}
+    The field to choose the variant axes of a parent product. Include it in the
+    variants tab: {% include "oscar/dashboard/catalogue/partials/variant_axes.html" %}
+    It shows nothing for a product that cannot have variant axes.
+{% endcomment %}
+{% load i18n %}
+{% if form.variant_axes %}
+    <div class="card card-body mb-3 variant-axes">
+        {% include "oscar/dashboard/partials/form_field.html" with field=form.variant_axes %}
+    </div>
+    {% if variant_axes_problems %}
+        <div class="alert alert-warning variant-axes-problems">
+            <strong>{% trans "These variants cannot be told apart yet." %}</strong>
+            {% if variant_axes_page_affected %}
+                {% trans "Until then, customers see a single selection of variants instead of one for each axis." %}
+            {% else %}
+                {% trans "The problem is only in variants that are not public, so the product page is not affected yet." %}
+            {% endif %}
+            <ul class="mb-0">
+                {% for problem in variant_axes_problems %}
+                    <li>{{ problem }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endif %}

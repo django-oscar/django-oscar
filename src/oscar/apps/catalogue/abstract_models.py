@@ -1,6 +1,7 @@
 import logging
 import os
 from datetime import date, datetime
+from datetime import timezone as datetime_timezone
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
@@ -20,6 +21,7 @@ from django.db.models.fields import Field
 from django.db.models.lookups import StartsWith
 from django.template.defaultfilters import striptags
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
@@ -38,6 +40,9 @@ from oscar.utils.models import get_image_upload_path
 
 CategoryQuerySet, CategoryManager, ProductQuerySet = get_classes(
     "catalogue.managers", ["CategoryQuerySet", "CategoryManager", "ProductQuerySet"]
+)
+VariantAxes, VariantAxisValue, natural_sort_key = get_classes(
+    "catalogue.variant_axes", ["VariantAxes", "VariantAxisValue", "natural_sort_key"]
 )
 ProductAttributesContainer = get_class(
     "catalogue.product_attributes", "ProductAttributesContainer"
@@ -433,6 +438,20 @@ class AbstractProduct(models.Model):
         ),
     )
 
+    variant_axes = models.ManyToManyField(
+        "catalogue.ProductAttribute",
+        through="catalogue.ProductVariantAxis",
+        through_fields=("product", "attribute"),
+        blank=True,
+        related_name="variant_axis_products",
+        verbose_name=_("Variant axes"),
+        help_text=_(
+            "The attributes that tell the children of this parent product "
+            "apart, for example colour or size. Each child needs its own value "
+            "for every axis."
+        ),
+    )
+
     # Title is mandatory for canonical products but optional for child products
     title = models.CharField(
         pgettext_lazy("Product title", "Title"), max_length=255, blank=True
@@ -805,6 +824,62 @@ class AbstractProduct(models.Model):
 
     get_categories.short_description = _("Categories")
 
+    def get_variant_axis_attributes(self):
+        """
+        The variant axes (``ProductAttribute`` instances) of a parent product,
+        in order. Empty for products that are not a parent.
+        """
+        if not self.pk or not self.is_parent:
+            return []
+        return [
+            link.attribute
+            for link in self.variant_axis_links.select_related("attribute").order_by(
+                "position", "id"
+            )
+        ]
+
+    def get_variant_axes(self, children=None):
+        """
+        Return a ``VariantAxes`` with the value every child has for every
+        variant axis, or ``None`` when the product has no variant axes.
+        ``children`` defaults to the public children.
+
+        Children are ordered by primary key, so nothing depends on the
+        product ordering of the site. The values of an axis are ordered by
+        ``VariantAxisValue.sort``, see ``ProductAttribute.get_variant_axis_sort_key``.
+
+        Only a child's own attribute values count: a value inherited from the
+        parent would be the same for every child.
+        """
+        attributes = self.get_variant_axis_attributes()
+        if not attributes:
+            return None
+
+        if children is None:
+            children = self.get_public_children()
+        children = sorted(children, key=lambda child: child.pk)
+        values = {}
+        attribute_values = (
+            get_model("catalogue", "ProductAttributeValue")
+            .objects.filter(product__in=children, attribute__in=attributes)
+            .select_related("attribute", "value_option")
+        )
+        if any(attribute.type == attribute.ENTITY for attribute in attributes):
+            attribute_values = attribute_values.prefetch_related("value_entity")
+        for attribute_value in attribute_values:
+            values[(attribute_value.product_id, attribute_value.attribute_id)] = (
+                attribute_value.get_variant_axis_value()
+            )
+
+        rows = [
+            (
+                child,
+                tuple(values.get((child.id, attribute.id)) for attribute in attributes),
+            )
+            for child in children
+        ]
+        return VariantAxes(attributes, rows)
+
     def get_attribute_values(self):
         # This means the prefetch_attribute_values method was called. and thus no database queries are needed.
         if hasattr(self, "_prefetched_attribute_values"):
@@ -967,6 +1042,61 @@ class AbstractProductRecommendation(models.Model):
         verbose_name_plural = _("Product recomendations")
 
 
+class AbstractProductVariantAxis(models.Model):
+    """
+    'Through' model for the variant axes of a parent product.
+
+    An axis is a product attribute that tells the children of a parent apart,
+    for example colour or size. Each child has its own value for the attribute.
+    """
+
+    product = models.ForeignKey(
+        "catalogue.Product",
+        on_delete=models.CASCADE,
+        related_name="variant_axis_links",
+        verbose_name=_("Parent product"),
+    )
+    attribute = models.ForeignKey(
+        "catalogue.ProductAttribute",
+        on_delete=models.CASCADE,
+        related_name="variant_axis_links",
+        verbose_name=_("Attribute"),
+    )
+    position = models.PositiveSmallIntegerField(
+        _("Position"),
+        default=0,
+        db_index=True,
+        help_text=_("Determines the order of the axes. Lowest comes first."),
+    )
+
+    class Meta:
+        abstract = True
+        app_label = "catalogue"
+        ordering = ["product", "position", "id"]
+        unique_together = ("product", "attribute")
+        verbose_name = _("Variant axis")
+        verbose_name_plural = _("Variant axes")
+
+    def __str__(self):
+        return f"{self.product} - {self.attribute}"
+
+    def clean(self):
+        super().clean()
+        if self.product_id and not self.product.is_parent:
+            raise ValidationError(_("Only parent products can have variant axes."))
+        if self.attribute_id and self.product_id:
+            product_class = self.product.get_product_class()
+            if self.attribute.product_class_id != product_class.id:
+                raise ValidationError(
+                    _("The attribute must belong to the product class of the product.")
+                )
+        if self.attribute_id and not self.attribute.can_be_variant_axis:
+            raise ValidationError(
+                _("An attribute of type %(type)s cannot be a variant axis.")
+                % {"type": self.attribute.get_type_display()}
+            )
+
+
 class AbstractProductAttribute(models.Model):
     """
     Defines an attribute for a product class. (For example, number_of_pages for
@@ -1041,6 +1171,60 @@ class AbstractProductAttribute(models.Model):
         help_text=_('Select an option group if using type "Option" or "Multi Option"'),
     )
     required = models.BooleanField(_("Required"), default=False)
+
+    #: The attribute types that can tell the children of a parent product apart,
+    #: see ``Product.variant_axes``. Types that hold several values (multi
+    #: option) or rich content (rich text, file, image) are left out. An entity
+    #: can be an axis when you need to know more about its values than a name,
+    #: such as an image or a colour code.
+    VARIANT_AXIS_TYPES = (TEXT, INTEGER, FLOAT, BOOLEAN, DATE, DATETIME, OPTION, ENTITY)
+
+    @property
+    def can_be_variant_axis(self):
+        return self.type in self.VARIANT_AXIS_TYPES
+
+    def get_variant_axis_key(self, value):
+        """
+        The key of ``value``, a Python value of this attribute, when the
+        attribute is a variant axis; ``None`` when the value is empty or the
+        type of the attribute cannot be a variant axis.
+
+        The key identifies the value and stays the same when it is renamed or
+        translated: the primary key of the option for an option attribute, the
+        model and primary key for an entity, the value itself for the others. It
+        is a string, so it can be posted in a form and compared as such.
+        """
+        if not self.can_be_variant_axis or value is None or value == "":
+            return None
+        if self.type == self.OPTION:
+            return str(value.pk)
+        if self.type == self.ENTITY:
+            if not isinstance(value, models.Model):
+                return None
+            return "%s:%s" % (value._meta.label_lower, value.pk)
+        if self.type == self.BOOLEAN:
+            return "1" if value else "0"
+        if self.type == self.DATETIME and timezone.is_aware(value):
+            # The same moment gives the same key in any time zone
+            return value.astimezone(datetime_timezone.utc).isoformat()
+        if self.type in (self.DATE, self.DATETIME):
+            return value.isoformat()
+        return str(value).strip() or None
+
+    def get_variant_axis_sort_key(self, value):
+        """
+        What orders the values of a variant axis, comparable between values of
+        this attribute. Options come in the order of their option group (their
+        ``display_order``), numbers by size, dates in time, and text naturally
+        ("S2" before "S10"). Override it to order differently.
+        """
+        if self.type == self.OPTION:
+            return (value.display_order, value.pk)
+        if self.type == self.BOOLEAN:
+            return (1 if value else 0,)
+        if self.type in (self.INTEGER, self.FLOAT, self.DATE, self.DATETIME):
+            return (value,)
+        return natural_sort_key(value)
 
     class Meta:
         abstract = True
@@ -1366,6 +1550,22 @@ class AbstractProductAttributeValue(models.Model):
             return pgettext("Product attribute value", "Yes")
         return pgettext("Product attribute value", "No")
 
+    def get_variant_axis_value(self):
+        """
+        The value as ``VariantAxisValue``, the key, label and sort order it has as
+        a variant axis, or ``None`` when the value is empty.
+        """
+        value = self.value
+        key = self.attribute.get_variant_axis_key(value)
+        if key is None:
+            return None
+        return VariantAxisValue(
+            key=key,
+            label=str(self.value_as_text).strip(),
+            sort=self.attribute.get_variant_axis_sort_key(value),
+            source=value,
+        )
+
     @property
     def value_as_html(self):
         """
@@ -1434,6 +1634,15 @@ class AbstractAttributeOption(models.Model):
         null=True,
         unique=True,
     )
+    display_order = models.PositiveIntegerField(
+        _("Display order"),
+        default=0,
+        help_text=_(
+            "The options of a group are listed in this order, the lowest number "
+            "first. Options with the same number are listed in the order they "
+            "were created in."
+        ),
+    )
 
     def __str__(self):
         return self.option
@@ -1441,6 +1650,7 @@ class AbstractAttributeOption(models.Model):
     class Meta:
         abstract = True
         app_label = "catalogue"
+        ordering = ["display_order", "pk"]
         unique_together = ("group", "option")
         verbose_name = _("Attribute option")
         verbose_name_plural = _("Attribute options")

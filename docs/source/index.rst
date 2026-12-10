@@ -87,6 +87,7 @@ First steps
    internals/getting_started
    topics/key_questions
    topics/modelling_your_catalogue
+   topics/attributes_options_and_option_groups
    internals/getting_help
    ref/glossary
 

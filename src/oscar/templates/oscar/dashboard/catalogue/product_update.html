@@ -266,9 +266,10 @@
                         {% endblock stockrecords %}
 
                         {% block child_products %}
-                            {% with children=product.children.all %}
+                            {% with children=children_with_variants %}
                                 <div class="tab-pane" id="child_products">
                                     {% block child_products_content %}
+                                        {% include "oscar/dashboard/catalogue/partials/variant_axes.html" %}
                                         <table class='table table-striped table-bordered'>
                                             <caption>
                                                 {% trans "Variants" %}
@@ -280,14 +281,20 @@
                                                 <tr>
                                                     <th>{% trans "Title" %}</th>
                                                     <th>{% trans "Attributes" %}</th>
+                                                    {% if variant_axes %}
+                                                        <th>{% trans "Variant axes" %}: {% for axis in variant_axes %}{% if not forloop.first %} / {% endif %}{{ axis.name }}{% endfor %}</th>
+                                                    {% endif %}
                                                     <th>{% trans "Stock records" %}</th>
                                                     <th>{% trans "Is public?" %}</th>
                                                     <th>&nbsp;</th>
                                                 </tr>
                                                 {% for child in children %}
-                                                    <tr>
+                                                    <tr{% if child.variant_problem %} class="table-warning"{% endif %}>
                                                         <td>{{ child.get_title }}</td>
                                                         <td>{{ child.attribute_summary }}</td>
+                                                        {% if variant_axes %}
+                                                            <td>{% include "oscar/dashboard/catalogue/partials/variant_axes_cell.html" %}</td>
+                                                        {% endif %}
                                                         <td>{{ child.stockrecords.count }}</td>
                                                         <td>{% if child.is_public %}<span class="true">✔</span>{% else %}<span class="false">✘</span>{% endif %}</td>
                                                         <td>

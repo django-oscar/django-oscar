@@ -587,7 +587,45 @@ class ProductCreateUpdateView(PartnerProductFilterMixin, generic.UpdateView):
                 ctx[ctx_name] = formset_class(
                     self.product_class, self.request.user, instance=self.object
                 )
+        self.add_variant_axes_context(ctx)
         return ctx
+
+    def add_variant_axes_context(self, ctx):
+        """
+        Add the children of the product for the variants tab as
+        ``children_with_variants``. For a parent with variant axes, also add
+        the axes as ``variant_axes``, why its children cannot be told apart as
+        ``variant_axes_problems``, whether the product page is affected by it as
+        ``variant_axes_page_affected``, and give every child the ``variant_values``
+        it has for them and a ``variant_problem`` flag.
+        """
+        product = self.object
+        if product is None or not product.pk:
+            ctx["children_with_variants"] = []
+            return
+
+        children = product.children.all()
+        ctx["children_with_variants"] = children
+        if not product.is_parent:
+            return
+        variant_axes = product.get_variant_axes(children=children)
+        if variant_axes is None:
+            return
+
+        values = {child.pk: child_values for child, child_values in variant_axes.rows}
+        problem_ids = variant_axes.problem_child_ids
+        children = list(children)
+        for child in children:
+            child.variant_values = values[child.pk]
+            child.variant_problem = child.pk in problem_ids
+        ctx["variant_axes"] = variant_axes.attributes
+        ctx["variant_axes_problems"] = variant_axes.errors
+        ctx["children_with_variants"] = children
+        # Only variants that are public count on the product page
+        public_variant_axes = product.get_variant_axes()
+        ctx["variant_axes_page_affected"] = bool(public_variant_axes.rows) and (
+            not public_variant_axes.is_valid
+        )
 
     def get_page_title(self):
         if self.creating:
@@ -681,7 +719,35 @@ class ProductCreateUpdateView(PartnerProductFilterMixin, generic.UpdateView):
             image.display_order = idx
             image.save()
 
+        self.warn_about_variant_axes()
+
         return HttpResponseRedirect(self.get_success_url())
+
+    def warn_about_variant_axes(self):
+        """
+        Tell the user when the children of a parent with variant axes can not
+        be told apart yet, because a child has no value for an axis or two
+        children have the same values. Until that is fixed, the product page
+        keeps showing a single select of children.
+        """
+        parent = self.object if self.object.is_parent else self.object.parent
+        if parent is None:
+            return
+        variant_axes = parent.get_variant_axes()
+        if variant_axes is None or not variant_axes.errors:
+            return
+        messages.warning(
+            self.request,
+            _(
+                "The child products of %(title)s cannot be told apart by their "
+                "variant axes yet: %(problems)s. Until then customers see a "
+                "single selection of child products."
+            )
+            % {
+                "title": parent.get_title(),
+                "problems": "; ".join(str(error) for error in variant_axes.errors[:5]),
+            },
+        )
 
     def handle_adding_child(self, parent):
         """

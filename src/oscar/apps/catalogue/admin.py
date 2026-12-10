@@ -15,6 +15,7 @@ ProductCategory = get_model("catalogue", "ProductCategory")
 ProductClass = get_model("catalogue", "ProductClass")
 ProductImage = get_model("catalogue", "ProductImage")
 ProductRecommendation = get_model("catalogue", "ProductRecommendation")
+ProductVariantAxis = get_model("catalogue", "ProductVariantAxis")
 
 
 class AttributeInline(admin.TabularInline):
@@ -26,6 +27,12 @@ class ProductRecommendationInline(admin.TabularInline):
     model = ProductRecommendation
     fk_name = "primary"
     raw_id_fields = ["primary", "recommendation"]
+
+
+class VariantAxisInline(admin.TabularInline):
+    model = ProductVariantAxis
+    extra = 0
+    raw_id_fields = ("attribute",)
 
 
 class CategoryInline(admin.TabularInline):
@@ -57,7 +64,12 @@ class ProductAdmin(admin.ModelAdmin):
     )
     list_filter = ["structure", "is_discountable", "is_public"]
     raw_id_fields = ["parent"]
-    inlines = [AttributeInline, CategoryInline, ProductRecommendationInline]
+    inlines = [
+        AttributeInline,
+        CategoryInline,
+        ProductRecommendationInline,
+        VariantAxisInline,
+    ]
     prepopulated_fields = {"slug": ("title",)}
     search_fields = ["upc", "title"]
 
