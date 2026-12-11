@@ -172,7 +172,9 @@ class ProductAlertListView(ListView):
     description = ""
 
     def get_queryset(self):
-        queryset = self.model.objects.all().order_by("-date_created")
+        queryset = self.model.objects.select_related("product", "user").order_by(
+            "-date_created"
+        )
         self.description = self.base_description
 
         self.form = self.form_class(self.request.GET)

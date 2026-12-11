@@ -1287,6 +1287,9 @@ class AttributeOptionGroupListView(SingleTableView):
     table_class = AttributeOptionGroupTable
     context_table_name = "attribute_option_groups"
 
+    def get_queryset(self):
+        return super().get_queryset().prefetch_related("options")
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["querystring"] = self.request.GET.urlencode()
