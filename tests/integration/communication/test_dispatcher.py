@@ -74,3 +74,19 @@ class TestDispatcher(TestCase):
             },
         )
         assert len(mail.outbox) == 1
+
+    def test_sending_an_email_does_not_log_the_recipient_address(self):
+        recipient = "customer@example.com"
+        with self.assertLogs("oscar.apps.communication.utils", level="INFO") as logs:
+            Dispatcher().send_email_messages(
+                recipient,
+                {
+                    "subject": "Test",
+                    "body": "This is a test.",
+                    "html": "",
+                },
+            )
+        assert mail.outbox[0].to == [recipient]
+        assert logs.output
+        for line in logs.output:
+            assert recipient not in line
