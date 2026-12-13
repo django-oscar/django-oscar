@@ -19,6 +19,23 @@ class PartnerSearchForm(forms.Form):
     )
 
 
+def validate_partner_name_is_unique(name, partner=None):
+    """
+    Raise a ValidationError if another partner already has this name
+    (case-insensitive, ignoring surrounding whitespace). Blank names are not
+    checked, as Partner.name is optional.
+    """
+    name = name.strip()
+    if not name:
+        return name
+    others = Partner.objects.filter(name__iexact=name)
+    if partner is not None and partner.pk is not None:
+        others = others.exclude(pk=partner.pk)
+    if others.exists():
+        raise forms.ValidationError(_("A partner with this name already exists."))
+    return name
+
+
 class PartnerCreateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -26,6 +43,9 @@ class PartnerCreateForm(forms.ModelForm):
         # the dashboard, it seems sensible to enforce as it's the only field
         # in the form.
         self.fields["name"].required = True
+
+    def clean_name(self):
+        return validate_partner_name_is_unique(self.cleaned_data["name"], self.instance)
 
     class Meta:
         model = Partner
@@ -139,6 +159,16 @@ class PartnerAddressForm(forms.ModelForm):
     name = forms.CharField(
         required=False, max_length=128, label=pgettext_lazy("Partner's name", "Name")
     )
+
+    def clean_name(self):
+        # The instance is the partner's address; exclude its partner.
+        partner = getattr(self.instance, "partner", None)
+        name = self.cleaned_data["name"].strip()
+        # Keeping the current name is not a rename, so partners that already
+        # share a name can still have their address edited.
+        if partner is not None and name == partner.name:
+            return name
+        return validate_partner_name_is_unique(name, partner)
 
     class Meta:
         fields = (
