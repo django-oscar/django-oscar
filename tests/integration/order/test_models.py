@@ -23,6 +23,7 @@ from oscar.apps.order.models import (
     ShippingEventType,
 )
 from oscar.apps.order.signals import order_line_status_changed, order_status_changed
+from oscar.apps.partner.exceptions import InvalidStockAdjustment
 from oscar.apps.partner.strategy import Selector
 from oscar.test.basket import add_product
 from oscar.test.contextmanagers import mock_signal_receiver
@@ -196,6 +197,40 @@ class LineTests(TestCase):
         actual = self.line.is_allocation_consumption_possible(1)
 
         self.assertTrue(actual)
+
+    def test_stale_line_cannot_consume_cancelled_allocation(self):
+        other = Line._default_manager.get(pk=self.line.pk)
+        other.cancel_allocation(4)
+
+        with self.assertRaises(InvalidStockAdjustment):
+            self.line.consume_allocation(1)
+
+        self.line.refresh_from_db()
+        self.assertTrue(self.line.allocation_cancelled)
+        self.assertEqual(self.line.num_allocated, 0)
+        self.assertEqual(self.line.stockrecord.num_allocated, 0)
+
+    def test_stale_line_cannot_consume_more_than_remaining_allocation(self):
+        other = Line._default_manager.get(pk=self.line.pk)
+        other.consume_allocation(3)
+
+        with self.assertRaises(InvalidStockAdjustment):
+            self.line.consume_allocation(2)
+
+        self.line.refresh_from_db()
+        self.assertEqual(self.line.num_allocated, 1)
+        self.assertEqual(self.line.stockrecord.num_allocated, 1)
+
+    def test_stale_line_ignores_cancellation_larger_than_remaining_allocation(self):
+        other = Line._default_manager.get(pk=self.line.pk)
+        other.consume_allocation(3)
+
+        self.line.cancel_allocation(2)
+
+        self.line.refresh_from_db()
+        self.assertFalse(self.line.allocation_cancelled)
+        self.assertEqual(self.line.num_allocated, 1)
+        self.assertEqual(self.line.stockrecord.num_allocated, 1)
 
     def event(self, event_type, quantity=None):
         """
