@@ -2,6 +2,7 @@ from decimal import Decimal as D
 
 from django.test import TestCase
 
+from oscar.apps.partner.exceptions import InvalidStockAdjustment
 from oscar.core.loading import get_model
 from oscar.test import factories
 
@@ -75,6 +76,38 @@ class TestStockRecord(TestCase):
         self.stockrecord.consume_allocation(3)
         self.assertEqual(2, self.stockrecord.num_allocated)
         self.assertEqual(7, self.stockrecord.num_in_stock)
+
+    def test_cannot_consume_without_a_stock_count(self):
+        self.stockrecord.num_in_stock = None
+
+        self.assertFalse(self.stockrecord.is_allocation_consumption_possible(1))
+        with self.assertRaises(InvalidStockAdjustment):
+            self.stockrecord.consume_allocation(1)
+
+    def test_consumption_checks_remaining_allocation_in_database(self):
+        self.stockrecord.allocate(5)
+        other = type(self.stockrecord)._default_manager.get(pk=self.stockrecord.pk)
+        other.consume_allocation(3)
+
+        with self.assertRaises(InvalidStockAdjustment):
+            self.stockrecord.consume_allocation(3)
+
+        self.stockrecord.refresh_from_db()
+        self.assertEqual(self.stockrecord.num_allocated, 2)
+        self.assertEqual(self.stockrecord.num_in_stock, 7)
+
+    def test_consumption_checks_remaining_stock_in_database(self):
+        self.stockrecord.allocate(5)
+        type(self.stockrecord)._default_manager.filter(pk=self.stockrecord.pk).update(
+            num_in_stock=2
+        )
+
+        with self.assertRaises(InvalidStockAdjustment):
+            self.stockrecord.consume_allocation(3)
+
+        self.stockrecord.refresh_from_db()
+        self.assertEqual(self.stockrecord.num_allocated, 5)
+        self.assertEqual(self.stockrecord.num_in_stock, 2)
 
     def test_cancelling_allocation(self):
         self.stockrecord.allocate(5)

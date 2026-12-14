@@ -222,14 +222,16 @@ class AbstractStockRecord(models.Model):
         """
         Test if a proposed stock consumption is permitted
         """
-        return quantity <= min(self.num_allocated or 0, self.num_in_stock)
+        return quantity <= min(self.num_allocated or 0, self.num_in_stock or 0)
 
     def consume_allocation(self, quantity):
         """
         Consume a previous allocation
 
         This is used when an item is shipped.  We remove the original
-        allocation and adjust the number in stock accordingly
+        allocation and adjust the number in stock accordingly. Raise
+        InvalidStockAdjustment if the remaining stock or allocation no
+        longer covers the requested quantity at the time of the update.
         """
         if not self.can_track_allocations:
             return
@@ -239,13 +241,18 @@ class AbstractStockRecord(models.Model):
         # send the pre save signal
         self.pre_save_signal()
 
-        # Atomically consume allocations and stock
-        (
-            self.__class__.objects.filter(pk=self.pk).update(
-                num_allocated=(Coalesce(F("num_allocated"), 0) - quantity),
-                num_in_stock=(Coalesce(F("num_in_stock"), 0) - quantity),
-            )
+        # Another shipment or stock adjustment may have changed either
+        # balance since this instance was loaded.
+        updated = self.__class__._default_manager.filter(
+            pk=self.pk,
+            num_allocated__gte=quantity,
+            num_in_stock__gte=quantity,
+        ).update(
+            num_allocated=F("num_allocated") - quantity,
+            num_in_stock=F("num_in_stock") - quantity,
         )
+        if not updated:
+            raise InvalidStockAdjustment(_("Invalid stock consumption request"))
 
         # Make sure current object is up-to-date
         self.refresh_from_db(fields=["num_allocated", "num_in_stock"])
