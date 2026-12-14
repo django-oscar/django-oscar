@@ -7,7 +7,6 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.core.signing import BadSignature, Signer
 from django.db import models, transaction
 from django.db.models import Sum
-from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.utils.timezone import now
@@ -899,15 +898,18 @@ class AbstractLine(models.Model):
         return quantity <= self.num_allocated
 
     def consume_allocation(self, quantity):
+        """Raise InvalidStockAdjustment if the line no longer covers the shipment."""
         if not self.can_track_allocations:
             return
         if not self.is_allocation_consumption_possible(quantity):
             raise InvalidStockAdjustment(_("Invalid stock consumption request"))
 
         with transaction.atomic():
-            self.__class__.objects.filter(pk=self.pk).update(
-                num_allocated=(Coalesce(models.F("num_allocated"), 0) - quantity),
-            )
+            updated = self.__class__._default_manager.filter(
+                pk=self.pk, allocation_cancelled=False, num_allocated__gte=quantity
+            ).update(num_allocated=models.F("num_allocated") - quantity)
+            if not updated:
+                raise InvalidStockAdjustment(_("Invalid stock consumption request"))
             if self.stockrecord:
                 self.stockrecord.consume_allocation(quantity)
         self.refresh_from_db(fields=["num_allocated"])
@@ -915,6 +917,7 @@ class AbstractLine(models.Model):
     consume_allocation.alters_data = True
 
     def cancel_allocation(self, quantity):
+        """Ignore cancellations that exceed the remaining allocation."""
         if not self.can_track_allocations:
             return
         if not self.is_allocation_consumption_possible(quantity):
@@ -924,15 +927,13 @@ class AbstractLine(models.Model):
             locked_self = (
                 self.__class__.objects.filter(pk=self.pk).select_for_update().get()
             )
-            if locked_self.num_allocated == quantity:
-                locked_self.num_allocated = 0
-                locked_self.allocation_cancelled = True
-            else:
+            if locked_self.is_allocation_consumption_possible(quantity):
                 locked_self.num_allocated -= quantity
-
-            locked_self.save()
-            if locked_self.stockrecord:
-                locked_self.stockrecord.cancel_allocation(quantity)
+                if locked_self.num_allocated == 0:
+                    locked_self.allocation_cancelled = True
+                locked_self.save()
+                if locked_self.stockrecord:
+                    locked_self.stockrecord.cancel_allocation(quantity)
 
         self.refresh_from_db(fields=["num_allocated", "allocation_cancelled"])
 
