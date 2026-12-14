@@ -131,6 +131,16 @@ class CheckoutSessionMixin(object):
                     "Please adjust your basket to continue"
                 ) % {"title": line.product.get_title(), "reason": reason}
                 messages_list.append(msg)
+
+        # A voucher can be used up by another order while it is in this basket.
+        # OrderCreator refuses such a basket, but only after the payment.
+        for voucher in request.basket.vouchers.all():
+            if voucher.is_active():  # basket ignores inactive vouchers
+                is_available, reason = voucher.is_available_to_user(user=request.user)
+                if not is_available:
+                    request.basket.vouchers.remove(voucher)
+                    messages_list.append(reason)
+
         if messages_list:
             raise exceptions.FailedPreCondition(
                 url=reverse("basket:summary"), messages=messages_list
