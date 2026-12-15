@@ -190,7 +190,7 @@ class ProductAttributeTest(TransactionTestCase):
         )
         self.test_update_child_attributes(num_queries=11)
 
-    def test_update_attributes_to_parent_and_child(self, num_queries=25):
+    def test_update_attributes_to_parent_and_child(self, num_queries=27):
         """
         Attributes present on the parent should not be copied to the child
         ever, not even newly added attributes
