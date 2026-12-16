@@ -59,7 +59,7 @@
             </tr>
             {% for dict in order_status_breakdown %}
                 <tr>
-                    <td><a href="{% url 'dashboard:order-list' %}{% querystring_replace 'status'=dict.status %}">{{ dict.status }}</a></td>
+                    <td><a href="{% url 'dashboard:order-list' %}{% oscar_querystring_replace 'status'=dict.status %}">{{ dict.status }}</a></td>
                     <td>{{ dict.freq }}</td>
                 </tr>
             {% endfor %}
