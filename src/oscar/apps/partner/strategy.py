@@ -256,7 +256,9 @@ class NoTax(object):
         )
 
     def parent_pricing_policy(self, product, children_stock):
-        stockrecords = [x[1] for x in children_stock if x[1] is not None]
+        stockrecords = [
+            x[1] for x in children_stock if x[1] is not None and x[1].price is not None
+        ]
         if not stockrecords:
             return UnavailablePrice()
         # We take price from first record
@@ -290,7 +292,9 @@ class FixedRateTax(object):
         )
 
     def parent_pricing_policy(self, product, children_stock):
-        stockrecords = [x[1] for x in children_stock if x[1] is not None]
+        stockrecords = [
+            x[1] for x in children_stock if x[1] is not None and x[1].price is not None
+        ]
         if not stockrecords:
             return UnavailablePrice()
 
@@ -338,7 +342,9 @@ class DeferredTax(object):
         )
 
     def parent_pricing_policy(self, product, children_stock):
-        stockrecords = [x[1] for x in children_stock if x[1] is not None]
+        stockrecords = [
+            x[1] for x in children_stock if x[1] is not None and x[1].price is not None
+        ]
         if not stockrecords:
             return UnavailablePrice()
 
