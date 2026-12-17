@@ -34,6 +34,13 @@ class TestSlugify(TestCase):
     def test_uses_blacklist(self):
         self.assertEqual("bible", utils.slugify("The Bible"))
 
+    @override_settings(OSCAR_SLUG_BLACKLIST=["the", "a"])
+    def test_blacklist_removes_whole_words_only(self):
+        self.assertEqual("red-bathe-room", utils.slugify("The red bathe room"))
+        self.assertEqual("banana-split", utils.slugify("Banana split"))
+        self.assertEqual("big-apple-pie", utils.slugify("big apple pie"))
+        self.assertEqual("path-to-sea", utils.slugify("path to the sea"))
+
     @override_settings(OSCAR_SLUG_BLACKLIST=["the", "bible"])
     def test_uses_blacklist_doesnt_reduce_to_nothing(self):
         self.assertEqual("bible", utils.slugify("The Bible"))

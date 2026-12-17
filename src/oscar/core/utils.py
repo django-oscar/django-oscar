@@ -77,7 +77,8 @@ def slugify(value):
     OSCAR_SLUG_MAP can be set of a dictionary of target:replacement pairs
 
     OSCAR_SLUG_BLACKLIST can be set to a iterable of words to remove after
-    the slug is generated; though it will not reduce a slug to zero length.
+    the slug is generated. Only whole words are removed, and a slug is not
+    reduced to zero length.
     """
     value = str(value)
 
@@ -89,12 +90,14 @@ def slugify(value):
     slugifier = import_string(settings.OSCAR_SLUG_FUNCTION)
     slug = slugifier(value, allow_unicode=settings.OSCAR_SLUG_ALLOW_UNICODE)
 
-    # Remove stopwords from slug
+    # Remove stopwords from slug. Only whole words are removed.
+    words = slug.split("-")
     for word in settings.OSCAR_SLUG_BLACKLIST:
-        slug = slug.replace(word + "-", "")
-        slug = slug.replace("-" + word, "")
+        remaining = [w for w in words if w != word]
+        if remaining:
+            words = remaining
 
-    return slug
+    return "-".join(words)
 
 
 def format_timedelta(td):
