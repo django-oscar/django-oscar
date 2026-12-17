@@ -210,7 +210,7 @@ class AbstractVoucher(models.Model):
         elif self.usage == self.MULTI_USE:
             is_available = True
         elif self.usage == self.ONCE_PER_CUSTOMER:
-            if not user.is_authenticated:
+            if user is None or not user.is_authenticated:
                 is_available = False
                 message = _("This voucher is only available to signed in users")
             else:
