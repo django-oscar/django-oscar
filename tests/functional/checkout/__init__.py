@@ -1,6 +1,7 @@
 # pylint: disable=unused-argument, no-value-for-parameter
 from decimal import Decimal as D
 from http import client as http_client
+from smtplib import SMTPException
 from unittest import mock
 
 from django.urls import reverse
@@ -592,3 +593,21 @@ class PaymentDetailsPreviewViewMixin(PaymentDetailsPreviewViewPreConditionsMixin
 
         self.assertEqual(1, offer.num_orders)
         self.assertEqual(1, offer.num_applications)
+
+    @mock.patch("oscar.apps.checkout.mixins.logger")
+    @mock.patch(
+        "oscar.apps.checkout.mixins.OrderDispatcher.send_order_placed_email_for_user",
+        side_effect=SMTPException("mail server is down"),
+    )
+    @mock.patch("oscar.apps.checkout.views.PaymentDetailsView.handle_payment")
+    def test_failing_confirmation_email_does_not_fail_the_order(
+        self, mock_method, mock_send, mock_logger
+    ):
+        preview = self.ready_to_place_an_order()
+        response = preview.forms["place_order_form"].submit()
+
+        self.assertRedirectsTo(response, "checkout:thank-you")
+        self.assertIsOk(response.follow())
+        self.assertTrue(mock_logger.exception.called)
+        self.assertEqual(1, Order.objects.count())
+        self.assertEqual(Basket.SUBMITTED, Basket.objects.get().status)

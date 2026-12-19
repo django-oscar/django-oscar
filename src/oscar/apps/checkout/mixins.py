@@ -272,8 +272,15 @@ class OrderPlacementMixin(CheckoutSessionMixin):
         Override this view if you want to perform custom actions when an
         order is submitted.
         """
-        # Send confirmation message (normally an email)
-        self.send_order_placed_email(order)
+        # Send confirmation message (normally an email). The order is already
+        # placed and paid for, so a failure here must not reach the customer as
+        # a failed order.
+        try:
+            self.send_order_placed_email(order)
+        except Exception:
+            logger.exception(
+                "Order #%s: unable to send confirmation message", order.number
+            )
 
         # Flush all session data
         self.checkout_session.flush()
