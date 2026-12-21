@@ -8,7 +8,7 @@ from treebeard.forms import movenodeform_factory
 
 from oscar.core.loading import get_classes, get_model
 from oscar.core.utils import slugify
-from oscar.forms.widgets import DateTimePickerInput, ImageInput
+from oscar.forms.widgets import DateTimePickerInput, ImageInput, WYSIWYGTextArea
 
 Product = get_model("catalogue", "Product")
 ProductClass = get_model("catalogue", "ProductClass")
@@ -141,7 +141,7 @@ def _attr_text_field(attribute):
 
 def _attr_textarea_field(attribute):
     return forms.CharField(
-        label=attribute.name, widget=forms.Textarea(), required=attribute.required
+        label=attribute.name, widget=WYSIWYGTextArea(), required=attribute.required
     )
 
 

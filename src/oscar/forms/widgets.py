@@ -47,6 +47,10 @@ class WYSIWYGTextArea(forms.Textarea):
         kwargs["attrs"]["class"] += " wysiwyg"
         super().__init__(*args, **kwargs)
 
+    def use_required_attribute(self, initial):
+        # The editor hides the textarea, so the browser cannot focus it on error.
+        return False
+
 
 # pylint: disable=W0622
 def datetime_format_to_js_date_format(datetime_format):

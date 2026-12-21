@@ -17,6 +17,20 @@ class TestCreateProductForm(TestCase):
         form = self.submit({"structure": "parent", "title": "foo"})
         self.assertTrue(form.is_valid())
 
+    def test_required_rich_text_is_validated_without_blocking_submission(self):
+        factories.ProductAttributeFactory(
+            product_class=self.product_class,
+            code="story",
+            type="richtext",
+            required=True,
+        )
+        data = {"structure": "standalone", "title": "Book"}
+        form = self.submit(data)
+
+        self.assertNotIn(" required", form["attr_story"].as_widget())
+        self.assertTrue(form.has_error("attr_story", "required"))
+        self.assertTrue(self.submit({**data, "attr_story": "A story"}).is_valid())
+
     def test_validates_that_child_products_dont_need_a_title(self):
         parent = factories.ProductFactory(
             product_class=self.product_class, structure="parent"
