@@ -51,6 +51,14 @@ class TestCatalogueViews(WebTestCase):
         for url in urls:
             self.assertIsOk(self.get(url))
 
+    def test_product_list_is_not_sortable_by_checkbox(self):
+        create_product()
+        page = self.get(
+            "%s?sort=checkbox" % reverse("dashboard:catalogue-product-list")
+        )
+        self.assertIsOk(page)
+        self.assertFalse(page.context["products"].columns["checkbox"].orderable)
+
     def test_upc_filter(self):
         product1 = create_product(upc="123")
         product2 = create_product(upc="12")

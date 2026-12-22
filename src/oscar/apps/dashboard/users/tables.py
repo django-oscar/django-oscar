@@ -22,7 +22,9 @@ class UserTable(DashboardTable):
         accessor="userrecord__num_orders", default=0, verbose_name=_("Number of Orders")
     )
     actions = TemplateColumn(
-        template_name="oscar/dashboard/users/user_row_actions.html", verbose_name=" "
+        template_name="oscar/dashboard/users/user_row_actions.html",
+        verbose_name=" ",
+        orderable=False,
     )
 
     icon = "fas fa-users"

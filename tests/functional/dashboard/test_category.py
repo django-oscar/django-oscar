@@ -71,6 +71,13 @@ class TestCategoryDashboard(WebTestCase):
         category = Category.objects.get(name="B")
         self.assertIn(category, page.context["category_list"])
 
+    def test_list_is_not_sortable_by_checkbox(self):
+        page = self.get(
+            "%s?sort=checkbox" % reverse("dashboard:catalogue-category-list")
+        )
+        self.assertIsOk(page)
+        self.assertFalse(page.context["categories"].columns["checkbox"].orderable)
+
     def test_make_public(self):
         Category.objects.update(is_public=False)
         a = Category.objects.get(name="A")

@@ -49,6 +49,11 @@ class IndexViewTests(WebTestCase):
                 response.context["users"].data.data.filter(email=user.email).exists()
             )
 
+    def test_user_list_is_not_sortable_by_actions(self):
+        response = self.get(reverse("dashboard:users-index") + "?sort=actions")
+        self.assertIsOk(response)
+        self.assertFalse(response.context["users"].columns["actions"].orderable)
+
     def test_make_active(self):
         params = {"action": "make_active", "selected_user": self.inactive_users_ids}
         response = self.post(reverse("dashboard:users-index"), params=params)
