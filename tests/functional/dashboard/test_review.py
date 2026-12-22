@@ -27,6 +27,12 @@ class ReviewsDashboardTests(WebTestCase):
         response = self.get(url)
         self.assertIsOk(response)
 
+    def test_filtering_up_to_the_latest_supported_date(self):
+        response = self.get(
+            reverse("dashboard:reviews-list"), params={"date_to": "9999-12-31"}
+        )
+        self.assertIsOk(response)
+
     def test_bulk_editing_review_status(self):
         user1 = UserFactory()
         user2 = UserFactory()

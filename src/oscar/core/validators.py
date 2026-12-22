@@ -1,3 +1,4 @@
+import datetime
 import keyword
 
 from django.conf.urls.i18n import is_language_prefix_patterns_used
@@ -114,3 +115,12 @@ def non_python_keyword(value):
     if keyword.iskeyword(value):
         raise ValidationError(_("This field is invalid as its value is forbidden"))
     return value
+
+
+def validate_date_in_range(value):
+    """
+    Reject dates in the last year that Python supports. Adding a day to them, or
+    converting them to another timezone, can raise an OverflowError.
+    """
+    if value.year == datetime.MAXYEAR:
+        raise ValidationError(_("Enter a valid date."))

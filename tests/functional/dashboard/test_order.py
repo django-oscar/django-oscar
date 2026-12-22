@@ -207,6 +207,23 @@ class TestOrderListSearch(WebTestCase):
             ]
             self.assertEqual(applied_filters, expected_filters)
 
+    def test_search_up_to_the_latest_supported_date_is_invalid(self):
+        for url_name in ("dashboard:order-list", "dashboard:order-stats"):
+            response = self.get(
+                reverse(url_name),
+                params={
+                    "order_number": "",
+                    "date_from": "2015-01-01",
+                    "date_to": "9999-12-31",
+                },
+            )
+            self.assertContains(response, "Enter a valid date.")
+
+            response = self.get(
+                reverse(url_name), params={"order_number": "", "date_to": "9999-12-31"}
+            )
+            self.assertContains(response, "Enter a valid date.")
+
 
 class TestOrderDetailPage(WebTestCase):
     is_staff = True

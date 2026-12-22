@@ -40,6 +40,11 @@ class TestPageDashboard(WebTestCase):
         self.assertTrue(self.flatpage_1 in objects)
         self.assertTrue(self.flatpage_2 in objects)
 
+    def test_non_numeric_page_id_is_not_found(self):
+        index_url = reverse("dashboard:page-list")
+        self.get(index_url + "delete/abc/", status=404)
+        self.get(index_url + "update/abc/", status=404)
+
     def test_dashboard_delete_pages(self):
         page = self.get(reverse("dashboard:page-list"))
         delete_page = page.click(linkid="delete_page_%s" % self.flatpage_1.id)
