@@ -438,7 +438,7 @@ var oscar = (function(o, $) {
 
                 $selectAll.on("change", function(){
                     var selectAllChecked = $(this).is(':checked');
-                    $table.find('tr td input[name^="selected_"]').prop(
+                    $table.find('tr td input[type="checkbox"][name^="selected_"]').prop(
                         "checked", selectAllChecked
                     );
                     $('input[name="select_across"]').val('0');
@@ -490,7 +490,7 @@ var oscar = (function(o, $) {
             }
 
             var init = function() {
-                $allInputs = $('input[name^="selected_"]');
+                $allInputs = $('input[type="checkbox"][name^="selected_"]');
                 $countMessage = $('.bulk-actions .action-counter');
                 $allSelectedMessage = $('.bulk-actions .all');
                 $selectAllQuestion = $('.bulk-actions .question');
