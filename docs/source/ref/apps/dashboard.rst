@@ -9,6 +9,10 @@ The app itself only contains a view that serves as a kind of homepage, and
 some logic for managing the navigation (in ``nav.py``). There's several sub-apps
 that are responsible for managing the different parts of the Oscar store.
 
+When saving a product, the dashboard validates required rich text attributes
+on the server. If an editor is empty, its validation error appears next to the
+editor rather than on the hidden textarea it replaces.
+
 Permission-based dashboard
 --------------------------
 Staff users (users with ``is_staff==True``) get access to all views in the
