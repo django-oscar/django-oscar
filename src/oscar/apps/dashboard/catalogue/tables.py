@@ -19,6 +19,7 @@ class ProductTable(DashboardTable):
     checkbox = TemplateColumn(
         verbose_name="",
         template_name="oscar/dashboard/catalogue/product_row_checkbox.html",
+        orderable=False,
     )
     title = TemplateColumn(
         verbose_name=_("Title"),
@@ -78,6 +79,7 @@ class CategoryTable(DashboardTable):
     checkbox = TemplateColumn(
         verbose_name="",
         template_name="oscar/dashboard/catalogue/category_row_checkbox.html",
+        orderable=False,
     )
     description = TemplateColumn(
         template_code='{{ record.description|default:""|striptags'
