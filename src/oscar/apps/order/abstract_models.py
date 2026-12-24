@@ -811,10 +811,11 @@ class AbstractLine(models.Model):
     @property
     def shipping_event_breakdown(self):
         """
-        Returns a dict of shipping events that this line has been through
+        Return shipping events for this line, newest first. Break timestamp
+        ties by primary key to match the order's shipping status.
         """
         status_map = {}
-        for event in self.shipping_events.all():
+        for event in self.shipping_events.order_by("-date_created", "-pk"):
             event_type = event.event_type
             event_name = event_type.name
             event_quantity = self.get_event_quantity(event).quantity

@@ -229,6 +229,13 @@ class LineTests(TestCase):
         self.event(type2)
         self.assertEqual(type2.name, self.line.shipping_status)
 
+    def test_shipping_status_breaks_timestamp_ties_by_primary_key(self):
+        with mock.patch.object(timezone, "now", return_value=timezone.now()):
+            self.event(self.order_placed)
+            self.event(self.dispatched)
+
+        self.assertEqual(self.dispatched.name, self.line.shipping_status)
+
     def test_shipping_status_after_partial_line_event(self):
         event_type = self.order_placed
         self.event(event_type, 3)
