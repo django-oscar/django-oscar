@@ -99,6 +99,33 @@ class TestDefaultStrategyForParentProductWithInStockVariant(TestCase):
         self.assertEqual(D("10.00"), self.info.price.incl_tax)
 
 
+class TestParentProductWithVariantWithoutPrice(TestCase):
+    def setUp(self):
+        self.parent = factories.create_product(structure="parent")
+        # The newest child comes first in the children of the parent
+        factories.create_product(
+            parent=self.parent, price=D("10.00"), num_in_stock=3, title="Priced"
+        )
+        unpriced = factories.create_product(
+            parent=self.parent, price=D("1.00"), num_in_stock=3, title="Unpriced"
+        )
+        unpriced.stockrecords.update(price=None)
+
+    def test_price_comes_from_the_first_child_with_a_price(self):
+        for strategy_class in (strategy.Default, strategy.UK, strategy.US):
+            with self.subTest(strategy=strategy_class.__name__):
+                info = strategy_class().fetch_for_parent(self.parent)
+                self.assertTrue(info.price.exists)
+                self.assertEqual(D("10.00"), info.price.excl_tax)
+
+    def test_parent_without_any_child_price_has_no_price(self):
+        self.parent.children.get(title="Priced").stockrecords.update(price=None)
+        for strategy_class in (strategy.Default, strategy.UK, strategy.US):
+            with self.subTest(strategy=strategy_class.__name__):
+                info = strategy_class().fetch_for_parent(self.parent)
+                self.assertFalse(info.price.exists)
+
+
 class TestDefaultStrategyForParentProductWithOutOfStockVariant(TestCase):
     def setUp(self):
         self.strategy = strategy.Default()

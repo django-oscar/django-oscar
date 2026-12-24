@@ -1,3 +1,4 @@
+from decimal import Decimal as D
 from http import client as http_client
 
 from django.conf import settings
@@ -19,6 +20,15 @@ class TestProductDetailView(WebTestCase):
         response = self.app.get(wrong_url)
         self.assertEqual(http_client.MOVED_PERMANENTLY, response.status_code)
         self.assertTrue(p.get_absolute_url() in response.location)
+
+    def test_parent_page_with_newest_child_without_price(self):
+        parent = create_product(structure="parent")
+        create_product(parent=parent, price=D("10.00"), num_in_stock=3)
+        unpriced = create_product(parent=parent, price=D("1.00"), num_in_stock=3)
+        unpriced.stockrecords.update(price=None)
+
+        response = self.app.get(parent.get_absolute_url())
+        self.assertEqual(http_client.OK, response.status_code)
 
     def test_child_to_parent_redirect(self):
         """
