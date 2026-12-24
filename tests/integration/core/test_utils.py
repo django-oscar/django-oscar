@@ -41,6 +41,23 @@ class TestSlugify(TestCase):
         self.assertEqual("big-apple-pie", utils.slugify("big apple pie"))
         self.assertEqual("path-to-sea", utils.slugify("path to the sea"))
 
+    @override_settings(OSCAR_SLUG_BLACKLIST=["of-the", "sci-fi"])
+    def test_blacklist_removes_hyphenated_entries(self):
+        self.assertEqual("lord-rings", utils.slugify("lord of the rings"))
+        self.assertEqual("books", utils.slugify("sci-fi books"))
+        self.assertEqual("books-on", utils.slugify("books on sci-fi"))
+        self.assertEqual("x", utils.slugify("of the of the x"))
+        self.assertEqual("kind-of-theory", utils.slugify("kind of theory"))
+        self.assertEqual("sci-fi", utils.slugify("sci-fi"))
+
+    @override_settings(OSCAR_SLUG_BLACKLIST=["the"])
+    def test_blacklist_removes_adjacent_words(self):
+        self.assertEqual("book", utils.slugify("the the book the the"))
+
+    @override_settings(OSCAR_SLUG_BLACKLIST=["the", "of-the"])
+    def test_blacklist_entries_apply_in_listed_order(self):
+        self.assertEqual("lord-of-rings", utils.slugify("lord of the rings"))
+
     @override_settings(OSCAR_SLUG_BLACKLIST=["the", "bible"])
     def test_uses_blacklist_doesnt_reduce_to_nothing(self):
         self.assertEqual("bible", utils.slugify("The Bible"))

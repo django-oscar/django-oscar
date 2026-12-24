@@ -25,6 +25,10 @@ Backwards incompatible changes
   A ``.values_list(...).distinct()`` on ``AttributeOption`` now also takes the
   ordering columns into account.
 
+- ``OSCAR_SLUG_BLACKLIST`` entries now only match whole words of a slug. With
+  ``['a']``, ``banana-split`` is no longer turned into ``banansplit``. Newly
+  generated slugs can differ from those of earlier releases.
+
 
 .. _new_in_4.3:
 
