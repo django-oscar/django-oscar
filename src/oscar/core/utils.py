@@ -77,7 +77,8 @@ def slugify(value):
     OSCAR_SLUG_MAP can be set of a dictionary of target:replacement pairs
 
     OSCAR_SLUG_BLACKLIST can be set to a iterable of words to remove after
-    the slug is generated; though it will not reduce a slug to zero length.
+    the slug is generated. Entries only match whole words, in the order they
+    are listed, and a slug is not reduced to zero length.
     """
     value = str(value)
 
@@ -89,10 +90,14 @@ def slugify(value):
     slugifier = import_string(settings.OSCAR_SLUG_FUNCTION)
     slug = slugifier(value, allow_unicode=settings.OSCAR_SLUG_ALLOW_UNICODE)
 
-    # Remove stopwords from slug
+    # Remove stopwords from slug. An entry only matches between hyphens or the
+    # ends of the slug, and may itself contain hyphens.
     for word in settings.OSCAR_SLUG_BLACKLIST:
-        slug = slug.replace(word + "-", "")
-        slug = slug.replace("-" + word, "")
+        # Padding with hyphens treats the ends of the slug like word boundaries.
+        # The lookahead lets adjacent matches share a hyphen.
+        remaining = re.sub(rf"-{re.escape(word)}(?=-)", "", f"-{slug}-")[1:-1]
+        if remaining:
+            slug = remaining
 
     return slug
 

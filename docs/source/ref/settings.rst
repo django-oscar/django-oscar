@@ -512,8 +512,10 @@ characters which would normally be stripped. For instance::
 Default: ``[]``
 
 An iterable of words the :py:func:`slugify <oscar.core.utils.default_slugifier>` function will try to remove after the value
-has been slugified. Note, a word will not be removed from the slug if it would
-result in an empty slug.
+has been slugified. Only whole words are removed: an entry matches between
+hyphens or the ends of the slug, and may contain hyphens itself (``'sci-fi'``).
+Entries are applied in the order they are listed. Note, a word will not be
+removed from the slug if it would result in an empty slug.
 
 Example::
 
