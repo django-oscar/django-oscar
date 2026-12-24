@@ -1,4 +1,6 @@
 from django.core import mail
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from webtest import AppError
@@ -186,6 +188,20 @@ class ProductAlertListViewTestCase(WebTestCase):
             list(response.context["alerts"]),
             list(ProductAlert.objects.order_by("-date_created")),
         )
+
+    def test_query_count_does_not_grow_with_alerts(self):
+        url = reverse("dashboard:user-alert-list")
+        ProductAlertFactory()
+        self.get(url)
+        with CaptureQueriesContext(connection) as one_alert:
+            self.get(url)
+        num_queries = len(one_alert)
+
+        ProductAlertFactory.create_batch(4)
+        ProductAlertFactory(user=None, email="anonymous@example.com")
+        with self.assertNumQueries(num_queries):
+            response = self.get(url)
+        self.assertEqual(len(response.context["alerts"]), 6)
 
     def test_list_view_status_filtering(self):
         ProductAlertFactory.create_batch(3, status=ProductAlert.CANCELLED)

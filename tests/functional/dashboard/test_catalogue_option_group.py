@@ -1,4 +1,7 @@
 from django.contrib.messages import ERROR
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils.translation import gettext
 
 from oscar.core.loading import get_class, get_model
@@ -36,6 +39,23 @@ class TestAttributeOptionGroupListView(ListViewMixin, WebTestCase):
     def _create_object(self, idx):
         attribute_option_group_name = "Test Attribute Option Group #%d"
         AttributeOptionGroupFactory(name=attribute_option_group_name % idx)
+
+    def _create_group_with_options(self):
+        group = AttributeOptionGroupFactory()
+        AttributeOptionFactory.create_batch(2, group=group)
+
+    def test_query_count_does_not_grow_with_option_groups(self):
+        url = reverse(self.url_name)
+        self._create_group_with_options()
+        self.get(url)
+        with CaptureQueriesContext(connection) as one_group:
+            self.get(url)
+        num_queries = len(one_group)
+
+        for _ in range(4):
+            self._create_group_with_options()
+        with self.assertNumQueries(num_queries):
+            self.get(url)
 
 
 class TestAttributeOptionGroupCreateView(PopUpObjectCreateMixin, WebTestCase):
