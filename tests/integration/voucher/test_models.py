@@ -7,6 +7,7 @@ from django.test import TestCase
 
 from datetime import timezone
 
+from oscar.apps.basket.models import Basket
 from oscar.apps.voucher.models import Voucher
 from oscar.core.compat import get_user_model
 from oscar.core.loading import get_model
@@ -110,6 +111,23 @@ class TestOncePerCustomerVoucher(TestCase):
                 user=user
             )
             self.assertFalse(is_voucher_available_to_user)
+
+
+class TestOncePerCustomerVoucherWithoutUser(TestCase):
+    def setUp(self):
+        self.voucher = VoucherFactory(usage=Voucher.ONCE_PER_CUSTOMER)
+        self.message = "This voucher is only available to signed in users"
+
+    def test_is_not_available_without_a_user(self):
+        is_available, message = self.voucher.is_available_to_user()
+        self.assertFalse(is_available)
+        self.assertEqual(self.message, message)
+
+    def test_is_not_available_for_a_basket_without_owner(self):
+        basket = Basket.objects.create()
+        is_available, message = self.voucher.is_available_for_basket(basket)
+        self.assertFalse(is_available)
+        self.assertEqual(self.message, message)
 
 
 class TestVoucherDelete(TestCase):
