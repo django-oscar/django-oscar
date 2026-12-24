@@ -153,7 +153,10 @@ class BrowseCategoryForm(SearchForm):
         """
         Return Queryset of all the results.
         """
-        return self.searchqueryset
+        sqs = self.searchqueryset
+        if self.load_all:
+            sqs = sqs.load_all()
+        return sqs
 
 
 class CategoryForm(BrowseCategoryForm):

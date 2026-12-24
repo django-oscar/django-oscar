@@ -1,6 +1,8 @@
 from http import client as http_client
 
 from django.conf import settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.translation import gettext
 from django.core.management import call_command
@@ -125,6 +127,22 @@ class TestProductListView(WebTestCase):
         products_on_page = list(page.context["products"])
         self.assertEqual(products_on_page, [])
 
+    def test_query_count_does_not_grow_with_products_on_page(self):
+        url = reverse("catalogue:index")
+        create_product(num_in_stock=1)
+        call_command("rebuild_index", "--noinput")
+        self.app.get(url)
+        with CaptureQueriesContext(connection) as one_product:
+            self.app.get(url)
+        num_queries = len(one_product)
+
+        for _ in range(5):
+            create_product(num_in_stock=1)
+        call_command("rebuild_index", "--noinput")
+        with self.assertNumQueries(num_queries):
+            page = self.app.get(url)
+        self.assertEqual(len(page.context["products"]), 6)
+
     def test_invalid_page_redirects_to_index(self):
         create_product()
         products_list_url = reverse("catalogue:index")
@@ -149,6 +167,24 @@ class TestProductCategoryView(WebTestCase):
         response = self.app.get(wrong_url)
         self.assertEqual(http_client.MOVED_PERMANENTLY, response.status_code)
         self.assertTrue(self.category.get_absolute_url() in response.location)
+
+    def test_query_count_does_not_grow_with_products_on_page(self):
+        url = self.category.get_absolute_url()
+        product = create_product(num_in_stock=1)
+        product.categories.add(self.category)
+        call_command("rebuild_index", "--noinput")
+        self.app.get(url)
+        with CaptureQueriesContext(connection) as one_product:
+            self.app.get(url)
+        num_queries = len(one_product)
+
+        for _ in range(5):
+            product = create_product(num_in_stock=1)
+            product.categories.add(self.category)
+        call_command("rebuild_index", "--noinput")
+        with self.assertNumQueries(num_queries):
+            page = self.app.get(url)
+        self.assertEqual(len(page.context["products"]), 6)
 
     def test_is_public_off(self):
         category = Category.add_root(name="Foobars", is_public=False)
