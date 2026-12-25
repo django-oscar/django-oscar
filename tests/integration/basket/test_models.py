@@ -49,6 +49,23 @@ class TestANewBasket(TestCase):
 
 
 class TestBasketLine(TestCase):
+    def test_price_breakdown_respects_discount_tax_basis(self):
+        basket = Basket()
+        basket.strategy = strategy.UK()
+        product = factories.create_product()
+        factories.create_stockrecord(product, price=D("10.00"), num_in_stock=3)
+        basket.add_product(product, quantity=3)
+        line = basket.all_lines()[0]
+
+        for incl_tax, discount in [(True, D("3.60")), (False, D("3.00"))]:
+            with self.subTest(incl_tax=incl_tax):
+                line.clear_discount()
+                line.discount(discount, 2, incl_tax=incl_tax)
+                self.assertEqual(
+                    line.get_price_breakdown(),
+                    [(D("10.20"), D("8.50"), 2), (D("12.00"), D("10.00"), 1)],
+                )
+
     def test_description(self):
         basket = BasketFactory()
         product = ProductFactory(title="A product")

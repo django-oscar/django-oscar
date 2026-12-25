@@ -821,11 +821,16 @@ class AbstractLine(models.Model):
         else:
             # Need to split the discount among the affected quantity
             # of products.
-            item_incl_tax_discount = self.discount_value / int(
-                self.discounts.num_consumed()
-            )
-            item_excl_tax_discount = item_incl_tax_discount * self._tax_ratio
-            item_excl_tax_discount = round_half_up_four_dec(item_excl_tax_discount)
+            item_discount = self.discount_value / int(self.discounts.num_consumed())
+            ratio = self._tax_ratio
+            if self.discounts.excl_tax:
+                item_excl_tax_discount = item_discount
+                item_incl_tax_discount = (
+                    round_half_up_four_dec(item_discount / ratio) if ratio else 0
+                )
+            else:
+                item_incl_tax_discount = item_discount
+                item_excl_tax_discount = round_half_up_four_dec(item_discount * ratio)
             prices.append(
                 (
                     self.unit_price_incl_tax - item_incl_tax_discount,
