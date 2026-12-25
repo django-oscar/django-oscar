@@ -613,7 +613,7 @@ class PaymentDetailsPreviewViewMixin(PaymentDetailsPreviewViewPreConditionsMixin
         self.assertEqual(1, Order.objects.count())
         self.assertEqual(Basket.SUBMITTED, Basket.objects.get().status)
 
-    def _voucher_redeemed_in_another_order(self):
+    def _preview_with_voucher_used_in_another_order(self):
         voucher = factories.create_voucher(usage=Voucher.SINGLE_USE)
         self.add_product_to_basket()
         self.add_voucher_to_basket(voucher)
@@ -626,11 +626,11 @@ class PaymentDetailsPreviewViewMixin(PaymentDetailsPreviewViewPreConditionsMixin
         preview = payment_details.click(linkid="view_preview")
         # meanwhile somebody else places an order with the same voucher
         voucher.applications.create(order=factories.create_order(number="other"))
-        return voucher, preview
+        return preview
 
     @mock.patch("oscar.apps.checkout.views.PaymentDetailsView.handle_payment")
     def test_takes_no_payment_if_voucher_was_used_in_another_order(self, mock_method):
-        voucher, preview = self._voucher_redeemed_in_another_order()
+        preview = self._preview_with_voucher_used_in_another_order()
         response = preview.forms["place_order_form"].submit()
 
         self.assertFalse(mock_method.called)
