@@ -84,11 +84,11 @@ For more complex logic, override the ``get_available_shipping_methods`` method:
    class Repository(repository.Repository):
 
        def get_available_shipping_methods(self, basket, user=None, shipping_addr=None, request=None, **kwargs):
-           methods = (methods.Standard(),)
+           shipping_methods = (methods.Standard(),)
            if shipping_addr and shipping_addr.country.code == 'GB':
                # Express is only available in the UK
-               methods = (methods.Standard(), methods.Express())
-           return methods
+               shipping_methods = (methods.Standard(), methods.Express())
+           return shipping_methods
 
 Note that the ``get_shipping_methods`` method wraps
 ``get_available_shipping_methods`` in order to handle baskets that don't

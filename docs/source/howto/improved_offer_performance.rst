@@ -103,12 +103,16 @@ for example after a nightly product/category sync:
 
 .. code-block:: python
 
-    from oscar.apps.catalogue.signals import product_category_view_refresher
-    from django.db.models.signals import post_save, post_delete
+    from django.db.models.signals import m2m_changed, post_delete, post_save
+
+    from oscar.apps.catalogue.receivers import refresh_materialized_view
+    from oscar.core.loading import get_model
+
+    ProductCategory = get_model("catalogue", "ProductCategory")
 
     # Disconnect the automatic refresher
-    post_save.disconnect(product_category_view_refresher)
-    post_delete.disconnect(product_category_view_refresher)
+    for signal in (post_save, post_delete, m2m_changed):
+        signal.disconnect(refresh_materialized_view, sender=ProductCategory)
 
 Then, you can refresh the view manually as needed:
 
