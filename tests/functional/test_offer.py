@@ -1,5 +1,9 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 
+from oscar.test.factories import create_product
 from oscar.test.factories.offer import (
     BenefitFactory,
     ConditionalOfferFactory,
@@ -45,3 +49,34 @@ class TestBenefitDescription(TestCase):
     def test_description_returns_fallback_if_range_is_none(self):
         benefit = BenefitFactory(type="Percentage", value=10, range=None)
         self.assertIsNone(benefit.description)
+
+
+class TestOfferPagesQueryCount(TestCase):
+    def setUp(self):
+        self.range = RangeFactory(products=[create_product()], is_public=True)
+        self.offer = ConditionalOfferFactory(
+            condition__range=self.range, benefit__range=self.range
+        )
+
+    def assert_query_count_does_not_grow(self, url):
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as one_product:
+            self.client.get(url)
+
+        new_products = [create_product(title="New %d" % i) for i in range(4)]
+        for product in new_products:
+            self.range.add_product(product)
+
+        with self.assertNumQueries(len(one_product)):
+            response = self.client.get(url)
+        for product in new_products:
+            self.assertContains(response, product.title)
+
+    def test_offer_list_page(self):
+        self.assert_query_count_does_not_grow(reverse("offer:list"))
+
+    def test_offer_detail_page(self):
+        self.assert_query_count_does_not_grow(self.offer.get_absolute_url())
+
+    def test_range_detail_page(self):
+        self.assert_query_count_does_not_grow(self.range.get_absolute_url())
