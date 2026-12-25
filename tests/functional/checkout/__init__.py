@@ -13,6 +13,7 @@ from oscar.test import factories
 Basket = get_model("basket", "Basket")
 ConditionalOffer = get_model("offer", "ConditionalOffer")
 Order = get_model("order", "Order")
+Voucher = get_model("voucher", "Voucher")
 
 FailedPreCondition = get_class("checkout.exceptions", "FailedPreCondition")
 GatewayForm = get_class("checkout.forms", "GatewayForm")
@@ -611,3 +612,34 @@ class PaymentDetailsPreviewViewMixin(PaymentDetailsPreviewViewPreConditionsMixin
         self.assertTrue(mock_logger.exception.called)
         self.assertEqual(1, Order.objects.count())
         self.assertEqual(Basket.SUBMITTED, Basket.objects.get().status)
+
+    def _preview_with_voucher_used_in_another_order(self):
+        voucher = factories.create_voucher(usage=Voucher.SINGLE_USE)
+        self.add_product_to_basket()
+        self.add_voucher_to_basket(voucher)
+        if self.is_anonymous:
+            self.enter_guest_details()
+        self.enter_shipping_address()
+        payment_details = (
+            self.get(reverse("checkout:shipping-method")).follow().follow()
+        )
+        preview = payment_details.click(linkid="view_preview")
+        # meanwhile somebody else places an order with the same voucher
+        voucher.applications.create(order=factories.create_order(number="other"))
+        return preview
+
+    @mock.patch("oscar.apps.checkout.views.PaymentDetailsView.handle_payment")
+    def test_takes_no_payment_if_voucher_was_used_in_another_order(self, mock_method):
+        preview = self._preview_with_voucher_used_in_another_order()
+        response = preview.forms["place_order_form"].submit()
+
+        self.assertFalse(mock_method.called)
+        self.assertRedirectsTo(response, "basket:summary")
+        response.follow().mustcontain("This voucher has already been used")
+
+        # the order can be placed without the voucher
+        basket = Basket.objects.get(status=Basket.OPEN)
+        self.assertEqual(0, basket.vouchers.count())
+        self.place_order()
+        self.assertEqual(1, mock_method.call_count)
+        self.assertEqual(1, Order.objects.exclude(number="other").count())
