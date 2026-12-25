@@ -122,9 +122,11 @@ ProductIndex with your additional fields:
 
 .. code-block:: python
 
-    from oscar.apps.search import ProductIndex as OscarProductIndex
+    from haystack import indexes
 
-    class ProductIndex(OscarProductIndex):
+    from oscar.apps.search import search_indexes
+
+    class ProductIndex(search_indexes.ProductIndex, indexes.Indexable):
 
         format = indexes.CharField(null=True, faceted=True)
         color = indexes.CharField(null=True, faceted=True)
