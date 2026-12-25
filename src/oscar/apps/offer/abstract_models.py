@@ -521,7 +521,7 @@ class AbstractConditionalOffer(models.Model):
             return Product.objects.none()
 
         queryset = self.condition.range.all_products()
-        return queryset.filter(is_discountable=True).browsable()
+        return queryset.filter(is_discountable=True).browsable().base_queryset()
 
     @cached_property
     def combined_offers(self):
