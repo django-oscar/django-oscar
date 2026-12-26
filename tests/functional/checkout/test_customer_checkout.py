@@ -143,6 +143,17 @@ class TestPaymentDetailsPreviewView(
 ):
     view_name = "checkout:preview"
 
+    def test_product_images_in_order_preview_and_confirmation(self):
+        preview = self.ready_to_place_an_order()
+        product = preview.context["basket"].all_lines()[0].product
+        confirmation = preview.forms["place_order_form"].submit().follow()
+
+        for page in (preview, confirmation):
+            with self.subTest(page=page.request.path):
+                image = page.html.select_one(".basket-items img")
+                self.assertEqual(image.parent["href"], product.get_absolute_url())
+                self.assertEqual(image["alt"], product.get_title())
+
 
 class TestThankYouView(CheckoutMixin, WebTestCase):
     def tests_gets_a_302_when_there_is_no_order(self):

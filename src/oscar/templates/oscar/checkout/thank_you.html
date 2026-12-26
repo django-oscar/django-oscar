@@ -129,7 +129,7 @@
                             {% with image=line.product.primary_image %}
                                 {% oscar_thumbnail image.original "200x200" upscale=False as thumb %}
                                 <a href="{{ line.product.get_absolute_url }}">
-                                    <img src="{{ thumb.url }}" alt="{{ product.get_title }}" class="img-thumbnail w-auto mx-auto my-0">
+                                    <img src="{{ thumb.url }}" alt="{{ line.product.get_title }}" class="img-thumbnail w-auto mx-auto my-0">
                                 </a>
                             {% endwith %}
                         </div>

@@ -27,6 +27,13 @@ class TestAnAnonymousUser(WebTestCase):
         )
         response = self.client.get(path)
         self.assertEqual(http_client.OK, response.status_code)
+        product = order.lines.get().product
+        link = f'href="{product.get_absolute_url()}"'
+        self.assertContains(response, link)
+
+        product.is_public = False
+        product.save()
+        self.assertNotContains(self.client.get(path), link)
 
     def test_gets_302_when_using_incorrect_hash(self):
         order = create_order()
