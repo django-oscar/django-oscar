@@ -1358,5 +1358,8 @@ class AbstractRangeProductFileUpload(models.Model):
     def extract_ids(self, file_obj):
         reader = csv.reader(file_obj)
         for line in reader:
-            if line:
-                yield from line
+            for value in line:
+                # Drop the byte order mark of e.g. Excel's "CSV UTF-8" files
+                value = value.lstrip("\ufeff").strip()
+                if value:
+                    yield value
