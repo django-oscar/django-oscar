@@ -130,7 +130,7 @@ class Dispatcher(object):
         for attachment in file_attachments:
             email.attach_file(attachment)
 
-        self.logger.info("Sending email to %s", recipient_email)
+        self.logger.info("Sending email with subject %r", messages["subject"])
 
         if self.mail_connection:
             self.mail_connection.send_messages([email])
