@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
+from oscar.apps.catalogue.product_attributes import QuerysetCache
 from oscar.core.loading import get_model
 from oscar.test.factories import (
     PartnerFactory,
@@ -72,7 +73,7 @@ class ProductAttributeTest(TransactionTestCase):
         )
         self.child_product.full_clean()
 
-    def test_update_child_with_attributes(self, num_queries=11):
+    def test_update_child_with_attributes(self, num_queries=10):
         """
         Attributes preseent on the parent should not be copied to the child
         when title of the child is modified
@@ -130,7 +131,7 @@ class ProductAttributeTest(TransactionTestCase):
         )
         self.test_update_child_with_attributes(num_queries=10)
 
-    def test_update_child_attributes(self, num_queries=12):
+    def test_update_child_attributes(self, num_queries=11):
         """
         Attributes preseent on the parent should not be copied to the child
         when the child attributes are modified
@@ -262,7 +263,7 @@ class ProductAttributeTest(TransactionTestCase):
         )
         self.test_update_attributes_to_parent_and_child(num_queries=18)
 
-    def test_explicit_identical_child_attribute(self, num_queries=15):
+    def test_explicit_identical_child_attribute(self, num_queries=14):
         with CaptureQueriesContext(connection) as queries:
             self.assertEqual(self.product.attr.weight, 3, "parent product has weight 3")
             self.assertEqual(
@@ -452,6 +453,60 @@ class ProductAttributeTest(TransactionTestCase):
 
         self.assertFalse(attrs.initialized)
         self.assertEqual(attrs.weight, 3)
+
+
+class QuerysetCacheTest(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.product_class = ProductClassFactory()
+        self.first, self.second = [
+            ProductAttributeFactory(
+                type=ProductAttribute.TEXT,
+                product_class=self.product_class,
+                name=code,
+                code=code,
+            )
+            for code in ("first", "second")
+        ]
+        self.product = ProductFactory(
+            product_class=self.product_class, stockrecords=None
+        )
+        self.product.attr.first = "1"
+        self.product.attr.second = "2"
+        self.product.save()
+        self.product = Product.objects.get(pk=self.product.pk)
+
+    @unittest.skipUnless(
+        connection.vendor == "postgresql", "Server-side cursors are PostgreSQL only"
+    )
+    def test_lookup_leaves_no_server_side_cursor_open(self):
+        """
+        A lookup that stops at the first match should not leave a cursor open,
+        closing it after a savepoint rollback aborts the surrounding transaction.
+        """
+        attr = self.product.attr
+        self.assertIsNotNone(attr.get_attribute_by_code("first"))
+        self.assertIsNotNone(attr.get_value_by_attribute(self.first))
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT name FROM pg_cursors")
+            self.assertEqual(cursor.fetchall(), [])
+
+    def test_lookups_share_a_single_query(self):
+        attributes = self.product_class.attributes.all()
+        with self.assertNumQueries(1):
+            cache = QuerysetCache(attributes)
+            self.assertEqual(cache.get("second"), self.second)
+            self.assertEqual(cache.get("first"), self.first)
+            self.assertIsNone(cache.get("missing"))
+            self.assertCountEqual(cache.queryset(), [self.first, self.second])
+
+    def test_lookup_in_prefetched_list(self):
+        cache = QuerysetCache([self.first, self.second])
+        with self.assertNumQueries(0):
+            self.assertEqual(cache.get("second"), self.second)
+            self.assertEqual(cache.get("first"), self.first)
+            self.assertIsNone(cache.get("missing"))
 
 
 class MultiOptionTest(TestCase):

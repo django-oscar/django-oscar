@@ -9,12 +9,12 @@ class QuerysetCache(dict):
     def __init__(self, queryset):
         self._queryset = queryset
 
-        # It's possible the queryset is prefetched with prefetch_attribute_values.
-        # In this case the queryset is actually a list, and thus we can't use .iterator(),
-        if isinstance(queryset, list):
-            self._queryset_iterator = queryset
-        else:
-            self._queryset_iterator = queryset.iterator()
+        # Don't use queryset.iterator() here. On PostgreSQL that opens a server-side
+        # cursor, which stays open when get() stops at the first match. Closing it
+        # after a savepoint rollback aborts the surrounding transaction.
+        # The queryset can also be a list, when it's prefetched with
+        # prefetch_attribute_values.
+        self._queryset_iterator = iter(queryset)
 
     def queryset(self):
         return self._queryset
