@@ -1266,12 +1266,6 @@ class AttributeOptionGroupUpdateView(
 ):
     creating = False
 
-    def get_object(self, queryset=None):
-        attribute_option_group = get_object_or_404(
-            AttributeOptionGroup, pk=self.kwargs["pk"]
-        )
-        return attribute_option_group
-
     def get_title(self):
         return _("Update Attribute Option Group '%s'") % self.object.name
 
@@ -1389,10 +1383,6 @@ class OptionCreateView(PopUpWindowCreateMixin, OptionCreateUpdateView):
 
 class OptionUpdateView(PopUpWindowUpdateMixin, OptionCreateUpdateView):
     creating = False
-
-    def get_object(self, queryset=None):
-        attribute_option_group = get_object_or_404(Option, pk=self.kwargs["pk"])
-        return attribute_option_group
 
     def get_title(self):
         return _("Update Option '%s'") % self.object.name

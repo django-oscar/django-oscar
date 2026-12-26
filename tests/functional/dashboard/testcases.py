@@ -277,6 +277,9 @@ class PopUpObjectUpdateMixin(PopUpWindowCreateUpdateMixin, ObjectUpdateMixin):
         super().test_display_update_form()
         self._test_display_regular_window_response()
 
+    def test_update_non_numeric_pk_is_not_found(self):
+        self.get(reverse(self.url_name, kwargs={"pk": "abc"}), status=404)
+
     def test_display_update_popup_form(self):
         self.is_popup_testcase = True
         self.url = self._get_url()
@@ -387,6 +390,9 @@ class PopUpObjectDeleteMixin(PopUpWindowMixin, ObjectDeleteMixin):
     def test_display_delete_form(self):
         super().test_display_delete_form()
         self._test_display_regular_window_response()
+
+    def test_delete_non_numeric_pk_is_not_found(self):
+        self.get(reverse(self.url_name, kwargs={"pk": "abc"}), status=404)
 
     def test_display_delete_popup_form(self):
         self.is_popup_testcase = True

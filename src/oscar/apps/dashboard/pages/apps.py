@@ -45,7 +45,7 @@ class PagesDashboardConfig(OscarDashboardConfig):
         urls = [
             path("", self.list_view.as_view(), name="page-list"),
             path("create/", self.create_view.as_view(), name="page-create"),
-            path("update/<str:pk>/", self.update_view.as_view(), name="page-update"),
-            path("delete/<str:pk>/", self.delete_view.as_view(), name="page-delete"),
+            path("update/<int:pk>/", self.update_view.as_view(), name="page-update"),
+            path("delete/<int:pk>/", self.delete_view.as_view(), name="page-delete"),
         ]
         return self.post_process_urls(urls)

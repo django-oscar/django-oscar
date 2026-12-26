@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.db.models import Avg, Count, Sum
+from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import reverse_lazy
 from django.utils.timezone import now
@@ -201,6 +202,19 @@ class PopUpWindowMixin:
             messages.info(self.request, message)
 
 
+class PopUpWindowObjectMixin:
+    """
+    The URLs of these views accept any string as pk, because
+    RelatedFieldWidgetWrapper reverses them with a placeholder.
+    """
+
+    def get_object(self, queryset=None):
+        try:
+            return super().get_object(queryset)
+        except ValueError:
+            raise Http404()
+
+
 class PopUpWindowCreateUpdateMixin(PopUpWindowMixin):
     @property
     def to_field(self):
@@ -247,7 +261,7 @@ class PopUpWindowCreateMixin(PopUpWindowCreateUpdateMixin):
         )
 
 
-class PopUpWindowUpdateMixin(PopUpWindowCreateUpdateMixin):
+class PopUpWindowUpdateMixin(PopUpWindowObjectMixin, PopUpWindowCreateUpdateMixin):
     def popup_response(self, obj):
         opts = obj._meta
         if self.to_field:
@@ -274,7 +288,7 @@ class PopUpWindowUpdateMixin(PopUpWindowCreateUpdateMixin):
         )
 
 
-class PopUpWindowDeleteMixin(PopUpWindowMixin):
+class PopUpWindowDeleteMixin(PopUpWindowObjectMixin, PopUpWindowMixin):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
 

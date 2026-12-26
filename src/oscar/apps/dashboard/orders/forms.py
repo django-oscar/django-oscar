@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
 from oscar.core.loading import get_class, get_model
+from oscar.core.validators import validate_date_in_range
 from oscar.forms.mixins import PhoneNumberMixin
 from oscar.forms.widgets import DatePickerInput
 
@@ -23,7 +24,10 @@ class OrderStatsForm(forms.Form):
         widget=DatePickerInput,
     )
     date_to = forms.DateField(
-        required=False, label=pgettext_lazy("end date", "To"), widget=DatePickerInput
+        required=False,
+        label=pgettext_lazy("end date", "To"),
+        widget=DatePickerInput,
+        validators=[validate_date_in_range],
     )
 
     _filters = _description = None
@@ -84,7 +88,10 @@ class OrderSearchForm(forms.Form):
         required=False, label=_("Date from"), widget=DatePickerInput
     )
     date_to = forms.DateField(
-        required=False, label=_("Date to"), widget=DatePickerInput
+        required=False,
+        label=_("Date to"),
+        widget=DatePickerInput,
+        validators=[validate_date_in_range],
     )
 
     voucher = forms.CharField(required=False, label=_("Voucher code"))
