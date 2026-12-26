@@ -44,3 +44,7 @@ What's new in Oscar 4.3
   variants a parent can have for its product page to show variant axes.
 - Display order for attribute options — Attribute options have a
   ``display_order``, which is set on the option group form in the dashboard.
+- The dashboard partner create and edit forms now reject a partner name that
+  another partner already has (case-insensitive). The database field is
+  unchanged and no migration is needed; partners that already share a name
+  can still be edited as long as their name is kept.
