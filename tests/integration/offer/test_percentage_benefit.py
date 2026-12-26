@@ -3,7 +3,7 @@ from decimal import Decimal as D
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from oscar.apps.offer import models
+from oscar.apps.offer import applicator, models
 from oscar.test import factories
 from oscar.test.basket import add_product, add_products
 
@@ -247,3 +247,34 @@ class TestPercentageBenefitDiscountAccuracy(TestCase):
         self.benefit.value = D("5.00")
         result = self.benefit.apply(self.basket, self.condition, self.offer)
         self.assertEqual(D("0.87"), result.discount)
+
+
+class TestAPercentageDiscountWithALineUsedByAnotherOffer(TestCase):
+    def test_discounts_the_remaining_lines(self):
+        sale_product = factories.create_product()
+        basket = factories.create_basket(empty=True)
+        add_product(basket, D("5.00"), 1, product=sale_product)
+        add_product(basket, D("100.00"), 1)
+
+        sale_range = factories.RangeFactory(products=[sale_product])
+        sale_offer = factories.create_offer(
+            name="Sale",
+            priority=2,
+            condition=factories.ConditionFactory(range=sale_range, value=1),
+            benefit=factories.BenefitFactory(range=sale_range, value=50),
+        )
+        site_range = factories.RangeFactory(includes_all_products=True)
+        site_offer = factories.create_offer(
+            name="Everything",
+            priority=1,
+            condition=factories.ConditionFactory(range=site_range, value=1),
+            benefit=factories.BenefitFactory(range=site_range, value=10),
+        )
+        applicator.Applicator().apply(basket)
+
+        discounts = {
+            application["offer"]: application["discount"]
+            for application in basket.offer_applications
+        }
+        self.assertEqual({sale_offer: D("2.50"), site_offer: D("10.00")}, discounts)
+        self.assertEqual(D("92.50"), basket.total_incl_tax)
