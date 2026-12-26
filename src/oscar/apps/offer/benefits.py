@@ -95,7 +95,8 @@ class PercentageDiscountBenefit(Benefit):
                 max_affected_items - affected_items,
             )
             if quantity_affected <= 0:
-                break
+                # Another offer already uses this line
+                continue
 
             line_discount = (
                 discount_percent / D("100.0") * price * int(quantity_affected)
