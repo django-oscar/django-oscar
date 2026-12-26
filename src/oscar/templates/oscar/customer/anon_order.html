@@ -71,7 +71,7 @@
         {% for line in order.lines.all %}
             <tr>
                 <td>
-                    {% if product.is_public %}
+                    {% if line.product.is_public %}
                         <a href="{{ line.product.get_absolute_url }}">{{ line.description }}</a>
                     {% else %}
                         {{ line.description }}
