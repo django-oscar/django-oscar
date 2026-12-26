@@ -54,6 +54,26 @@ you. It is explained in detail in :doc:`fork_app`. Run it like this::
     Creating migrations folder
     Replace the entry 'oscar.apps.order.apps.OrderConfig' with 'yourappsfolder.order.apps.OrderConfig' in INSTALLED_APPS
 
+The first argument is the *app label* of the app to fork, not its Python path:
+``order``, not ``oscar.apps.order``. The label is set in the app's ``apps.py``.
+It can differ from the name of the app's folder; for example,
+``oscar.apps.dashboard.orders`` has the label ``orders_dashboard``.
+
+The second argument is the top-level folder that holds all your forked apps. The
+command creates the folder for the app inside it, so use the same folder for
+every app you fork.
+
+Nested apps work the same way. The command recreates Oscar's folder structure,
+so don't add the parent app's folder to the second argument. To fork the orders
+dashboard, fork its parent app ``dashboard`` first::
+
+    $ ./manage.py oscar_fork_app dashboard yourappsfolder
+    Creating package yourappsfolder/dashboard
+    ...
+    $ ./manage.py oscar_fork_app orders_dashboard yourappsfolder
+    Creating package yourappsfolder/dashboard/orders
+    Creating app config
+    Replace the entry 'oscar.apps.dashboard.orders.apps.OrdersDashboardConfig' with 'yourappsfolder.dashboard.orders.apps.OrdersDashboardConfig' in INSTALLED_APPS
 
 ``oscar_fork_app`` has an optional third argument, which allows specifying
 the sub-package name of the new app. For example, calling
