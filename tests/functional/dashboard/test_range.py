@@ -112,6 +112,18 @@ class RangeProductViewTest(WebTestCase):
         )
         self.assertEqual(range_product_file_upload.size, 3)
 
+    def test_upload_file_with_spaces_and_byte_order_mark(self):
+        range_products_page = self.get(self.url)
+        form = range_products_page.forms["add_products_range_form"]
+        form["file_upload"] = Upload("new_skus.csv", b"\xef\xbb\xbf456, 789 \r\n")
+        form.submit().follow()
+
+        upload = RangeProductFileUpload.objects.get()
+        self.assertEqual(upload.num_new_skus, 2)
+        self.assertEqual(upload.num_unknown_skus, 0)
+        self.assertIn(self.product3, self.range.all_products())
+        self.assertIn(self.product4, self.range.all_products())
+
     def test_upload_excluded_file_with_skus(self):
         excluded_products = self.range.excluded_products.all()
         self.assertEqual(len(excluded_products), 0)
