@@ -135,6 +135,13 @@ class TestMultiOptionAttributes(TestCase):
     def test_validate_multi_option_values(self):
         self.assertIsNone(self.attr.validate_value([self.options[0], self.options[1]]))
 
+    def test_rejects_same_named_option_from_another_group(self):
+        other = factories.AttributeOptionFactory(
+            group=factories.AttributeOptionGroupFactory(), option=self.options[1].option
+        )
+        with self.assertRaises(ValidationError):
+            self.attr.validate_value([self.options[0], other])
+
     def test_validate_invalid_multi_option_values(self):
         with self.assertRaises(ValidationError):
             # value must be an iterable
@@ -182,6 +189,13 @@ class TestOptionAttributes(TestCase):
         self.options = factories.AttributeOptionFactory.create_batch(
             3, group=self.option_group
         )
+
+    def test_rejects_same_named_option_from_another_group(self):
+        other = factories.AttributeOptionFactory(
+            group=factories.AttributeOptionGroupFactory(), option=self.options[0].option
+        )
+        with self.assertRaises(ValidationError):
+            self.attr.validate_value(other)
 
     def test_option_value_as_text(self):
         product = factories.ProductFactory()

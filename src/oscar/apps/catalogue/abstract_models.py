@@ -1372,7 +1372,7 @@ class AbstractProductAttribute(models.Model):
             raise ValidationError(_("Must be a list or AttributeOption queryset"))
         # Validate each value as if it were an option
         # Pass in valid_values so that the DB isn't hit multiple times per iteration
-        valid_values = self.option_group.options.values_list("option", flat=True)
+        valid_values = self.option_group.options.values_list("pk", flat=True)
         for value in values:
             self._validate_option(value, valid_values=valid_values)
 
@@ -1382,8 +1382,8 @@ class AbstractProductAttribute(models.Model):
         if not value.pk:
             raise ValidationError(_("AttributeOption has not been saved yet"))
         if valid_values is None:
-            valid_values = self.option_group.options.values_list("option", flat=True)
-        if value.option not in valid_values:
+            valid_values = self.option_group.options.values_list("pk", flat=True)
+        if value.pk not in valid_values:
             raise ValidationError(
                 _("%(enum)s is not a valid choice for %(attr)s")
                 % {"enum": value, "attr": self}
