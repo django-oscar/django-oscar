@@ -231,6 +231,10 @@ The following are community-written extensions:
   
 * django-oscar-zarinpal-gateway_ - Payment gateway integration for Zarinpal Payments in django-oscar. Zarinpal Payments is a large payment gateway based in The I.R. Iran .
 
+* django-oscar-nano_ - Accept Nano (XNO) payments, confirmed by the shop's own
+  Nano node. Orders are placed unpaid with an exact XNO quote and marked paid
+  when the matching send arrives.
+
 Let us know if you're writing a new one!
 
 .. _django-oscar-payments: https://github.com/Lacrymology/django-oscar-payments
@@ -247,6 +251,7 @@ Let us know if you're writing a new one!
 .. _django-oscar-wfrs: https://github.com/thelabnyc/django-oscar-wfrs
 .. _`Wells Fargo Retail Services`: https://retailservices.wellsfargo.com/
 .. _django-oscar-zarinpal-gateway: https://github.com/mojtabaakbari221b/django-oscar-zarinpal-gateway
+.. _django-oscar-nano: https://github.com/dhyabi2/django-oscar-nano
 
 
 Videos
