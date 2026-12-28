@@ -35,7 +35,7 @@ class OpenBasketReportCSVFormatter(ReportCSVFormatter):
                     basket.num_lines,
                     basket.num_items,
                     self.format_datetime(basket.date_created),
-                    basket.time_since_creation,
+                    self.format_timedelta(basket.time_since_creation),
                 ]
             else:
                 row = [
@@ -102,7 +102,7 @@ class SubmittedBasketReportCSVFormatter(ReportCSVFormatter):
                 basket.num_lines,
                 basket.num_items,
                 self.format_datetime(basket.date_created),
-                basket.time_before_submit,
+                self.format_timedelta(basket.time_before_submit),
             ]
             writer.writerow(row)
 

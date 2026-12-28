@@ -1,3 +1,4 @@
+import csv
 import datetime
 
 from django.test import TestCase
@@ -9,7 +10,7 @@ from oscar.apps.basket.reports import (
     SubmittedBasketReportGenerator,
 )
 from oscar.core.loading import get_model
-from oscar.test.factories import BasketFactory
+from oscar.test.factories import BasketFactory, UserFactory
 
 Basket = get_model("basket", "Basket")
 
@@ -66,3 +67,34 @@ class TestBasketReports(TestCase):
         }
         generator = SubmittedBasketReportGenerator(**data)
         assert generator.queryset.count() == 1
+
+
+class TestBasketReportTimeColumns(TestCase):
+    created = datetime.datetime(2020, 7, 1, 12, tzinfo=timezone.utc)
+
+    def create_basket(self, **kwargs):
+        with freeze_time(self.created):
+            return BasketFactory(**kwargs)
+
+    def last_column(self, generator_class):
+        response = generator_class(formatter="CSV").generate()
+        rows = list(csv.reader(response.content.decode("utf-8").splitlines()))
+        return [row[-1] for row in rows[1:]]
+
+    def test_open_report_formats_time_since_creation(self):
+        self.create_basket(status=Basket.OPEN, owner=UserFactory())
+        self.create_basket(status=Basket.OPEN, owner=None)
+        with freeze_time(self.created + datetime.timedelta(days=3, seconds=5)):
+            self.assertEqual(
+                self.last_column(OpenBasketReportGenerator), ["3 days", "3 days"]
+            )
+
+    def test_submitted_report_formats_time_before_submit(self):
+        self.create_basket(
+            status=Basket.SUBMITTED,
+            date_submitted=self.created + datetime.timedelta(days=3, seconds=5),
+        )
+        self.create_basket(status=Basket.SUBMITTED, date_submitted=None)
+        self.assertCountEqual(
+            self.last_column(SubmittedBasketReportGenerator), ["3 days", ""]
+        )

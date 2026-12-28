@@ -104,8 +104,11 @@ def slugify(value):
 
 def format_timedelta(td):
     """
-    Takes an instance of timedelta and formats it as a readable translated string
+    Takes an instance of timedelta and formats it as a readable translated string.
+    None is formatted as an empty string.
     """
+    if td is None:
+        return ""
     return format_td(
         td, threshold=2, locale=to_locale(get_language() or settings.LANGUAGE_CODE)
     )
