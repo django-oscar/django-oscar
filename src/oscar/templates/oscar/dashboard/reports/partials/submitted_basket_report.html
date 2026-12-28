@@ -1,5 +1,6 @@
 {% extends 'oscar/dashboard/reports/index.html' %}
 {% load currency_filters %}
+{% load datetime_filters %}
 {% load i18n %}
 
 {% block report %}
@@ -31,7 +32,7 @@
                 <td>{{ basket.num_lines }}</td>
                 <td>{{ basket.num_items }}</td>
                 <td>{{ basket.date_created }}</td>
-                <td>{{ basket.time_before_submit }}</td>
+                <td>{{ basket.time_before_submit|timedelta }}</td>
             </tr>
         {% endfor %}
     </table>
