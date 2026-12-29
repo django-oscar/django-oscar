@@ -150,6 +150,8 @@ class ConditionForm(forms.ModelForm):
             )
 
         if data["custom_condition"]:
+            # So that model validation checks the picked row, not an empty one
+            self.instance = Condition.objects.get(id=data["custom_condition"])
             if data.get("range") or data.get("type") or data.get("value"):
                 raise forms.ValidationError(
                     _(
@@ -221,6 +223,8 @@ class BenefitForm(forms.ModelForm):
             )
 
         if data["custom_benefit"]:
+            # So that model validation checks the picked row, not an empty one
+            self.instance = Benefit.objects.get(id=data["custom_benefit"])
             if data.get("range") or data.get("type") or data.get("value"):
                 raise forms.ValidationError(
                     _(

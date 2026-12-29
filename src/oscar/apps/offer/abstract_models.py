@@ -34,6 +34,12 @@ class BaseOfferMixin(models.Model):
     class Meta:
         abstract = True
 
+    def clean(self):
+        if not self.type and not self.proxy_class:
+            raise exceptions.ValidationError(
+                _("Please either choose a type OR enter a custom class")
+            )
+
     def proxy(self):
         """
         Return the proxy model
@@ -71,6 +77,8 @@ class BaseOfferMixin(models.Model):
 
         This is used in the dropdowns within the offer dashboard.
         """
+        if not self.type and not self.proxy_class:
+            return super().__str__()
         proxy_instance = self.proxy()
         if self.proxy_class and self.__class__ == proxy_instance.__class__:
             raise AssertionError("Name property is not defined on proxy class.")
@@ -624,6 +632,7 @@ class AbstractBenefit(BaseOfferMixin, models.Model):
         return None
 
     def clean(self):
+        super().clean()
         if not self.type:
             return
         method_name = "clean_%s" % self.type.lower().replace(" ", "_")
@@ -873,7 +882,7 @@ class AbstractCondition(BaseOfferMixin, models.Model):
         }
 
     def clean(self):
-        # The form will validate whether this is ok or not.
+        super().clean()
         if not self.type:
             return
         method_name = "clean_%s" % self.type.lower()
