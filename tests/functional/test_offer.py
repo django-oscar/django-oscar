@@ -1,5 +1,9 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 
+from oscar.test.factories import create_product
 from oscar.test.factories.offer import (
     BenefitFactory,
     ConditionalOfferFactory,
@@ -45,3 +49,48 @@ class TestBenefitDescription(TestCase):
     def test_description_returns_fallback_if_range_is_none(self):
         benefit = BenefitFactory(type="Percentage", value=10, range=None)
         self.assertIsNone(benefit.description)
+
+
+class TestOfferPagesQueryCount(TestCase):
+    def setUp(self):
+        self.range = RangeFactory(
+            products=[create_product(), self.create_parent("Parent")], is_public=True
+        )
+        self.offer = ConditionalOfferFactory(
+            condition__range=self.range, benefit__range=self.range
+        )
+
+    def create_parent(self, title):
+        parent = create_product(title=title, structure="parent")
+        for i in range(3):
+            create_product(
+                title="%s child %d" % (title, i),
+                parent=parent,
+                price=10,
+                num_in_stock=5,
+            )
+        return parent
+
+    def assert_query_count_does_not_grow(self, url):
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as before:
+            self.client.get(url)
+
+        new_products = [create_product(title="New %d" % i) for i in range(4)]
+        new_products += [self.create_parent("New parent %d" % i) for i in range(4)]
+        for product in new_products:
+            self.range.add_product(product)
+
+        with self.assertNumQueries(len(before)):
+            response = self.client.get(url)
+        for product in new_products:
+            self.assertContains(response, product.title)
+
+    def test_offer_list_page(self):
+        self.assert_query_count_does_not_grow(reverse("offer:list"))
+
+    def test_offer_detail_page(self):
+        self.assert_query_count_does_not_grow(self.offer.get_absolute_url())
+
+    def test_range_detail_page(self):
+        self.assert_query_count_does_not_grow(self.range.get_absolute_url())
