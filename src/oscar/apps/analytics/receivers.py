@@ -1,6 +1,6 @@
 import logging
 
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.dispatch import receiver
 
@@ -35,8 +35,10 @@ def _update_counter(model, field_name, filter_kwargs, increment=1):
     if not affected:
         filter_kwargs[field_name] = increment
         try:
-            model.objects.create(**filter_kwargs)
-        except IntegrityError:  # pragma: no cover
+            # The savepoint keeps a surrounding transaction usable if this fails
+            with transaction.atomic():
+                model.objects.create(**filter_kwargs)
+        except IntegrityError:
             # can happen in rare race condition
             logger.warning(
                 "IntegrityError when updating analytics counter for %s", model
@@ -55,26 +57,31 @@ def _record_products_in_order(order):
 
 
 def _record_user_order(user, order):
-    try:
-        record = UserRecord.objects.filter(user=user)
-        affected = record.update(
-            num_orders=F("num_orders") + 1,
-            num_order_lines=F("num_order_lines") + order.num_lines,
-            num_order_items=F("num_order_items") + order.num_items,
-            total_spent=F("total_spent") + order.total_incl_tax,
-            date_last_order=order.date_placed,
-        )
-        if not affected:
-            UserRecord.objects.create(
-                user=user,
-                num_orders=1,
-                num_order_lines=order.num_lines,
-                num_order_items=order.num_items,
-                total_spent=order.total_incl_tax,
-                date_last_order=order.date_placed,
-            )
-    except IntegrityError:  # pragma: no cover
-        logger.error("IntegrityError in analytics when recording a user order.")
+    record = UserRecord.objects.filter(user=user)
+    changes = {
+        "num_orders": F("num_orders") + 1,
+        "num_order_lines": F("num_order_lines") + order.num_lines,
+        "num_order_items": F("num_order_items") + order.num_items,
+        "total_spent": F("total_spent") + order.total_incl_tax,
+        "date_last_order": order.date_placed,
+    }
+    affected = record.update(**changes)
+    if not affected:
+        try:
+            # The savepoint keeps a surrounding transaction usable if this fails
+            with transaction.atomic():
+                UserRecord.objects.create(
+                    user=user,
+                    num_orders=1,
+                    num_order_lines=order.num_lines,
+                    num_order_items=order.num_items,
+                    total_spent=order.total_incl_tax,
+                    date_last_order=order.date_placed,
+                )
+        except IntegrityError:
+            # can happen in rare race condition
+            logger.warning("IntegrityError in analytics when recording a user order.")
+            record.update(**changes)
 
 
 # Receivers
