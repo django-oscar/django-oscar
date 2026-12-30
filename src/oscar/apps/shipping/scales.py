@@ -28,7 +28,9 @@ class Scale(object):
                 )
             weight = self.default_weight
 
-        return D(weight) if weight is not None else D("0.0")
+        # Go through str, since D(1.1) is slightly more than 1.1 and would push the
+        # weight over the upper limit of a weight band.
+        return D(str(weight)) if weight is not None else D("0.0")
 
     def weigh_basket(self, basket):
         weight = D("0.0")
