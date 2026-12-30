@@ -188,6 +188,19 @@ class WeightBasedMethodTests(TestCase):
 
         self.assertEqual(expected_charge, charge.excl_tax)
 
+    def test_weight_equal_to_top_band_limit_is_charged_once(self):
+        basket = factories.BasketFactory()
+        product_attribute_value = factories.ProductAttributeValueFactory(
+            value_float=1.1
+        )
+        basket.add_product(product_attribute_value.product)
+
+        self.standard.bands.create(upper_limit=D("0.5"), charge=D("3.00"))
+        self.standard.bands.create(upper_limit=D("1.1"), charge=D("5.00"))
+        charge = self.standard.calculate(basket)
+
+        self.assertEqual(D("5.00"), charge.excl_tax)
+
     def test_overflow_shipping_cost_scenario_handled_correctly(self):
         basket = factories.BasketFactory()
         product_attribute_value = factories.ProductAttributeValueFactory(
