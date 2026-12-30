@@ -13,6 +13,11 @@ class TestScales(TestCase):
         p = factories.create_product(attributes={"weight": "1"})
         self.assertEqual(1, scale.weigh_product(p))
 
+    def test_float_weight_is_not_changed_by_conversion(self):
+        value = factories.ProductAttributeValueFactory(value_float=1.1)
+        scale = Scale(attribute_code="weight")
+        self.assertEqual(D("1.1"), scale.weigh_product(value.product))
+
     def test_uses_default_weight_when_attribute_is_missing(self):
         scale = Scale(attribute_code="weight", default_weight=0.5)
         p = factories.create_product()
