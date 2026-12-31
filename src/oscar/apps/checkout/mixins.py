@@ -350,12 +350,25 @@ class OrderPlacementMixin(CheckoutSessionMixin):
     def freeze_basket(self, basket):
         """
         Freeze the basket so it can no longer be modified
+
+        Returns False if another request is submitting this basket, or already
+        has.
         """
         # We freeze the basket to prevent it being modified once the payment
         # process has started.  If your payment fails, then the basket will
         # need to be "unfrozen".  We also store the basket ID in the session
         # so the it can be retrieved by multistage checkout processes.
+        #
+        # The status may have changed since this request loaded the basket, so
+        # it is compared in the update itself. If the other request runs in a
+        # transaction, this waits for it to finish.
+        frozen = Basket._default_manager.filter(
+            pk=basket.pk, status=basket.status
+        ).update(status=Basket.FROZEN)
+        if not frozen:
+            return False
         basket.freeze()
+        return True
 
     def restore_frozen_basket(self):
         """
@@ -370,6 +383,10 @@ class OrderPlacementMixin(CheckoutSessionMixin):
             # not exist.
             pass
         else:
+            if fzn_basket.status == Basket.SUBMITTED:
+                # The order has been placed. Opening the basket again would
+                # invite the customer to pay for it a second time.
+                return
             fzn_basket.thaw()
             if self.request.basket.id != fzn_basket.id:
                 fzn_basket.merge(self.request.basket)

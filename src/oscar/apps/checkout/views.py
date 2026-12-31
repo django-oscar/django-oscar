@@ -596,7 +596,8 @@ class PaymentDetailsView(OrderPlacementMixin, generic.TemplateView):
         # the basket in the session so that we know which basket to thaw if we
         # get an unsuccessful payment response when redirecting to a 3rd party
         # site.
-        self.freeze_basket(basket)
+        if self.freeze_basket(basket) is False:
+            return self.handle_basket_already_submitted(basket)
         self.checkout_session.set_submitted_basket(basket)
 
         # We define a general error message for when an unanticipated payment
@@ -700,6 +701,22 @@ class PaymentDetailsView(OrderPlacementMixin, generic.TemplateView):
             )
             self.restore_frozen_basket()
             return self.render_preview(self.request, error=error_msg, **payment_kwargs)
+
+    def handle_basket_already_submitted(self, basket):
+        """
+        Handle a basket that another request is submitting, or already has.
+
+        This happens when the customer sends the form twice, for example from
+        two tabs. No payment is taken for the second request.
+        """
+        logger.info("Basket #%d is submitted by another request", basket.id)
+        order = Order._default_manager.filter(basket=basket).first()
+        if order is None:
+            messages.info(self.request, _("Your order is already being processed."))
+            return redirect("basket:summary")
+        self.checkout_session.flush()
+        self.request.session["checkout_order_id"] = order.id
+        return http.HttpResponseRedirect(self.get_success_url())
 
     def get_template_names(self):
         return [self.template_name_preview] if self.preview else [self.template_name]
