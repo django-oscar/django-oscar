@@ -1,6 +1,8 @@
+from unittest import mock
+
 from django.urls import reverse
 
-from oscar.core.loading import get_model
+from oscar.core.loading import get_class, get_model
 from oscar.test import factories
 from oscar.test.testcases import WebTestCase
 
@@ -14,7 +16,10 @@ from . import (
     ShippingMethodViewMixin,
 )
 
+Basket = get_model("basket", "Basket")
 Order = get_model("order", "Order")
+PaymentDetailsView = get_class("checkout.views", "PaymentDetailsView")
+Selector = get_class("partner.strategy", "Selector")
 UserAddress = get_model("address", "UserAddress")
 
 
@@ -221,3 +226,51 @@ class TestThankYouView(CheckoutMixin, WebTestCase):
         response = self.get(test_url, status="*", user=user)
         self.assertIsRedirect(response)
         self.assertRedirectsTo(response, "catalogue:index")
+
+
+class TestBasketSubmittedByAnotherRequest(CheckoutMixin, WebTestCase):
+    def setUp(self):
+        super().setUp()
+        self.order = None
+
+    def submit_while(self, other_request):
+        """
+        Submit the order form, and run other_request after the view has loaded
+        the basket.
+        """
+        form = self.ready_to_place_an_order().forms["place_order_form"]
+        generate_order_number = PaymentDetailsView.generate_order_number
+
+        def generate_order_number_later(view, basket):
+            other_request(Basket.objects.get(pk=basket.pk))
+            return generate_order_number(view, basket)
+
+        with mock.patch.object(
+            PaymentDetailsView, "generate_order_number", generate_order_number_later
+        ), mock.patch.object(PaymentDetailsView, "handle_payment") as handle_payment:
+            response = form.submit()
+        self.assertFalse(handle_payment.called)
+        return response
+
+    def place_order_for(self, basket):
+        basket.strategy = Selector().strategy()
+        self.order = factories.create_order(basket=basket, user=self.user)
+
+    def test_shows_the_order_without_taking_payment(self):
+        response = self.submit_while(self.place_order_for)
+
+        self.assertRedirects(response, reverse("checkout:thank-you"))
+        self.assertEqual(self.order, response.follow().context["order"])
+        self.assertEqual(1, Order.objects.count())
+
+    def test_leaves_the_basket_submitted(self):
+        self.submit_while(self.place_order_for)
+
+        self.assertEqual(Basket.SUBMITTED, self.order.basket.status)
+        self.assertFalse(Basket.open.filter(lines__isnull=False).exists())
+
+    def test_takes_no_payment_while_the_other_request_is_paying(self):
+        response = self.submit_while(lambda basket: basket.freeze())
+
+        self.assertRedirects(response, reverse("basket:summary"))
+        self.assertEqual(0, Order.objects.count())
